@@ -12,3 +12,10 @@ creds*
 *.pem
 *.key
 .impeccable/hook.cache.json
+node_modules/
+dist/
+.vercel/
+playwright-report/
+test-results/
+coverage/
+*.tsbuildinfo
