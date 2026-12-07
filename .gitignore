@@ -1,0 +1,13 @@
+.wolf/
+scratch/
+.worktrees/
+.claude/worktrees/
+.claude/settings.local.json
+CLAUDE.local.md
+skills-lock.json
+.env
+.env.*
+!.env.example
+creds*
+*.pem
+*.key
