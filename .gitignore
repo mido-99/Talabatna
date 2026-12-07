@@ -11,3 +11,4 @@ skills-lock.json
 creds*
 *.pem
 *.key
+.impeccable/hook.cache.json
