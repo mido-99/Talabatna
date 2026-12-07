@@ -23,7 +23,7 @@ Every panel run passes `--variant high`, except `panel-critic` (that model has n
 ## Brief template
 Fill every `<...>`. The two lists are the point of the brief: a reviewer given only "likely files" skims and returns in under a minute. Build them from the code you traced while writing the plan.
 - **Mandatory reading**: 6-12 entries, each a file plus the functions to read whole (callers and callees of the change, sibling implementations to reuse, existing tests to copy, the docs page).
-- **Must-answer questions**: 6-10, each about a risky path you saw: {{STACK:RISKY_PATHS}}, existing helpers that could be reused, plus the plan's open questions.
+- **Must-answer questions**: 6-10, each about a risky path you saw: the additive quantity merge and server-order last-write-wins in `shared/` and `api/`; offline outbox replay (idempotent by `op_id`); Arabic search folding; integer-step quantity and unit maths; Family link and device-token auth and revocation; push subscription pruning and the flush batching; the service-worker update flow; the swipe direction mapping under RTL; migrations on the live Render database (only the `talabatna` schema), existing helpers that could be reused, plus the plan's open questions.
 
 ```
 You are an independent, READ-ONLY reviewer. Do not edit any file. Take your time: a thorough review takes many minutes and dozens of file reads. A shallow skim is a failed review.

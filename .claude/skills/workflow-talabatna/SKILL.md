@@ -15,10 +15,10 @@ This is `~/.claude/skills/orchestrate-opencode/SKILL.md` specialised for this re
 
 - `TICKET` (`01-short-name`), `ISSUE` (`12`), `PR_BRANCH` (`feat/12-short-name`), `TICKET_FILE` (`scratch/issue-N/issues/01-....md`, absolute). `BASE` = `PR_BRANCH`, `TICKET_BRANCH` = `PR_BRANCH-TICKET`. Ask the user if any is unclear.
 - `ROOT=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")` is the main checkout (normally `D:/code/Talabatna`), even from inside a worktree. Re-derive it per command; `.worktrees/` and `scratch/` paths are under it.
-- `ENV`: `{{STACK:ENV}}` Prefix every worktree command with it.
-- `PYTEST`: `{{STACK:PYTEST}}` (with `ENV`). Use the fixed worker count, never `-n auto`.
-- `GATES`: {{STACK:GATES}} (with `ENV`, on the changed files per ticket).
-- `CODE_SKILLS`: {{STACK:CODE_SKILLS}}.
+- `ENV`: `CI=1` Prefix every worktree command with it.
+- `PYTEST`: `pnpm exec vitest run --maxWorkers=4` (with `ENV`). Keep the fixed worker count; never raise it or run unbounded.
+- `GATES`: `pnpm exec eslint <changed files>`, `pnpm exec prettier --check <changed files>`, and `pnpm exec tsc --noEmit` (the type check always covers the whole project) (with `ENV`, on the changed files per ticket).
+- `CODE_SKILLS`: `GLOSSARY.md`, `docs/adr/0001-no-accounts-family-link.md`, `docs/adr/0002-offline-first-additive-merge.md`, `PRODUCT.md`, and `.impeccable/surfaces/src-app-tsx.md` (the visual direction; UI work also follows `/impeccable`).
 - Report gates honestly: quote real tool output, write "not run: <why>" for a tool this machine lacks, and never call a combined gate (`make validate`) passed unless it ran whole.
 
 ## 0. Setup
@@ -32,11 +32,11 @@ This is `~/.claude/skills/orchestrate-opencode/SKILL.md` specialised for this re
   git remote get-url origin
   git fetch origin
   git rev-parse --verify PR_BRANCH || git branch --no-track PR_BRANCH origin/main
-  {{STACK:SETUP_CMDS}}
+  (cd "$ROOT" && CI=1 pnpm install --frozen-lockfile)
   git worktree add -b TICKET_BRANCH "$ROOT/.worktrees/TICKET" BASE
   ```
 - Run `wolf-sync in` inside the worktree (`openwolf.md`). The hooks live in the root's `.claude/settings.local.json`, which is not copied, so no worker runs hooks in a worktree.
-- Prove the env uses the worktree's code: `{{STACK:IMPORT_CHECK}}`. The printed path must be under `.worktrees/TICKET`; if it is `$ROOT`'s, stop and fix it.
+- Prove the env uses the worktree's code: `cd "$ROOT/.worktrees/TICKET" && CI=1 pnpm install --frozen-lockfile --prefer-offline && node -p "process.cwd()"`. The printed path must be under `.worktrees/TICKET`; if it is `$ROOT`'s, stop and fix it.
 - From here, run every subagent, edit and tool call inside `$ROOT/.worktrees/TICKET`.
 
 **Exit:** `Step 0 done: <few words>`
@@ -47,8 +47,8 @@ This is `~/.claude/skills/orchestrate-opencode/SKILL.md` specialised for this re
 
 - Dispatch with `/opencode-delegate --lane impl --cd <worktree> --idle-timeout IDLE_TIMEOUT`. Run `relay.mjs` itself as the Bash call with `run_in_background: true`; never wrap it in `nohup` or `&`.
 - The brief names, as absolute paths under `$ROOT` (untracked and git-excluded files are not in the worktree): the ticket file and `CODE_SKILLS` (`scratch/` is untracked and `.claude/skills` is git-excluded, so the worktree has neither).
-- It tells OpenCode to read `KARPATHY` first and follow it, use `TDD` where seams are agreed, and apply the three `GUARDS` and {{STACK:CODE_RULES}}.
-- Tests: {{STACK:TEST_RULES}} Run `PYTEST` on exact test node ids, never a whole file; if it needs a broader check it stops and reports. No slow new tests, no churn in unrelated ones.
+- It tells OpenCode to read `KARPATHY` first and follow it, use `TDD` where seams are agreed, and apply the three `GUARDS` and the repo rules: TypeScript strict with no `any`; logical CSS only (`ms-*`, `me-*`, `ps-*`, `pe-*`, never `left`/`right`) so RTL holds; every Arabic string in one `strings.ts`; quantities are integer steps, never floats; merge, unit-step and Arabic-folding logic lives in `shared/` and is imported by both `src/` and `api/`; every API endpoint resolves device, then member, then family and rejects otherwise; never log tokens; use the `GLOSSARY.md` terms in names.
+- Tests: Vitest tests sit next to the code as `*.test.ts`; Playwright end-to-end tests live in `e2e/` and run on Chromium only; Dexie tests use `fake-indexeddb`; API tests use a throwaway schema `talabatna_test`, never the live `talabatna` schema; no snapshot tests and no network in unit tests. A node id is `path/to/file.test.ts -t "test name"`. Run `PYTEST` on exact test node ids, never a whole file; if it needs a broader check it stops and reports. No slow new tests, no churn in unrelated ones.
 - Run `GATES` on the changed files before reporting done, and include the real output.
 - Add the brief lines from `openwolf.md`.
 - After it reports, run the Windows hygiene checks (`recovery.md` C).
@@ -116,7 +116,14 @@ Do Steps 0-4, then stop and report: each `Step N done` line, `git diff --stat`, 
 - Create the worktree `.worktrees/pr_ISSUE` at `BASE`'s tip (`git -C "$ROOT" worktree add "$ROOT/.worktrees/pr_ISSUE" PR_BRANCH`); the name is per issue so concurrent PRs never share one. `<start>` is `BASE`'s tip before the first ticket.
 - Run the final review over `<start>..BASE` in `pr_ISSUE`: main reviewer, debate, then the main reviewer's final call (`reviewer-briefs.md`, Final review). `SPEC` is `scratch/issue-ISSUE/plan.md`, `TEST_CMD` is `PYTEST`, and `REVIEW_DIR` is `$ROOT/scratch/issue-ISSUE/review/`. Fix the agreed findings through OpenCode, check contested ones yourself, rerun the gates. Design questions go in your report to the caller; reviewers never reach the user.
 - Rebase onto `origin/main`, then with `ENV` run the repo's pull-request checklist:
-{{STACK:FINAL_GATES}}
+- `pnpm exec tsc --noEmit`
+- `pnpm exec eslint .`
+- `pnpm exec prettier --check .`
+- `pnpm exec vitest run --maxWorkers=4`
+- `pnpm exec playwright test --project=chromium` (once `e2e/` exists)
+- `pnpm exec drizzle-kit check` (once `api/` has a schema)
+- `pnpm exec vite build`
+- `bash .claude/skills/commit/secret-scan.sh`
 - Grep docs and examples for each changed public symbol or default; list matches or record "no affected docs". Update README when behaviour or setup changes.
 - Write `$ROOT/scratch/issue-<ISSUE>/pr.md` following `.claude/skills/pr-compose/SKILL.md` (`Closes #ISSUE` only if every ticket is done). Remove `pr_ISSUE` once the user confirms, after `wolf-sync out`. Then run `.claude/skills/commit/secret-scan.sh`, push `PR_BRANCH` with `git push -u origin PR_BRANCH`, and open the PR with `gh pr create --body-file scratch/issue-ISSUE/pr.md`. Never merge it. Stop: the user reviews and merges.
 
