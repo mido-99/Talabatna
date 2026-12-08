@@ -1,11 +1,11 @@
 import { eq } from 'drizzle-orm';
-import { requireMember } from './_auth';
-import { getDb } from './_db';
-import { errorResponse, HttpError, json, readJson } from './_http';
-import { revokeMember } from './_membership';
-import { readMemberName } from './_name';
-import { member } from './_schema';
-import { bumpVersion } from './_version';
+import { requireMember } from './_auth.js';
+import { getDb } from './_db.js';
+import { errorResponse, HttpError, json, readJson } from './_http.js';
+import { revokeMember } from './_membership.js';
+import { readMemberName } from './_name.js';
+import { member } from './_schema.js';
+import { bumpVersion } from './_version.js';
 
 export async function PATCH(request: Request): Promise<Response> {
   try {

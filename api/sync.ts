@@ -1,10 +1,10 @@
-import type { OpStatus } from '../shared/ops';
-import { opsVersion } from '../shared/ops';
-import { applyOp, hasUnsupportedOpVersion, parseCartOp } from './_apply';
-import { requireMember } from './_auth';
-import { getDb } from './_db';
-import { errorResponse, HttpError, json, readJson } from './_http';
-import { readSnapshot } from './_snapshot';
+import type { OpStatus } from '../shared/ops.js';
+import { opsVersion } from '../shared/ops.js';
+import { applyOp, hasUnsupportedOpVersion, parseCartOp } from './_apply.js';
+import { requireMember } from './_auth.js';
+import { getDb } from './_db.js';
+import { errorResponse, HttpError, json, readJson } from './_http.js';
+import { readSnapshot } from './_snapshot.js';
 
 interface OpAck {
   readonly op_id: string;

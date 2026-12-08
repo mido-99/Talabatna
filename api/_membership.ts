@@ -1,8 +1,8 @@
 import { and, eq, isNull } from 'drizzle-orm';
-import { getDb } from './_db';
-import { HttpError } from './_http';
-import { member, pushSubscription } from './_schema';
-import { bumpVersion } from './_version';
+import { getDb } from './_db.js';
+import { HttpError } from './_http.js';
+import { member, pushSubscription } from './_schema.js';
+import { bumpVersion } from './_version.js';
 
 /**
  * Revokes one active Member and its push subscriptions in one transaction.

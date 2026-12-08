@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm';
-import { opsVersion } from '../shared/ops';
-import { requireMember } from './_auth';
-import { getDb } from './_db';
-import { errorResponse, json } from './_http';
-import { meta } from './_schema';
+import { opsVersion } from '../shared/ops.js';
+import { requireMember } from './_auth.js';
+import { getDb } from './_db.js';
+import { errorResponse, json } from './_http.js';
+import { meta } from './_schema.js';
 
 export async function GET(request: Request): Promise<Response> {
   try {

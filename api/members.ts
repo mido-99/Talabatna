@@ -1,9 +1,9 @@
 import { and, eq, isNull } from 'drizzle-orm';
-import { requireMember } from './_auth';
-import { getDb } from './_db';
-import { errorResponse, json, uuidParam } from './_http';
-import { revokeMember } from './_membership';
-import { member } from './_schema';
+import { requireMember } from './_auth.js';
+import { getDb } from './_db.js';
+import { errorResponse, json, uuidParam } from './_http.js';
+import { revokeMember } from './_membership.js';
+import { member } from './_schema.js';
 
 export async function GET(request: Request): Promise<Response> {
   try {

@@ -1,6 +1,6 @@
-import seed from '../data/catalog.seed.json';
-import { fold } from './fold';
-import type { UnitId } from './units';
+import seed from '../data/catalog.seed.json' with { type: 'json' };
+import { fold } from './fold.js';
+import type { UnitId } from './units.js';
 
 export interface CatalogCategory {
   readonly slug: string;

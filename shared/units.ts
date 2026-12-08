@@ -1,4 +1,4 @@
-import { strings } from './strings';
+import { strings } from './strings.js';
 
 export const units = [
   { id: 'kilo', label: strings.unitKilo, stepsPerUnit: 4 },

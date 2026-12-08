@@ -1,7 +1,7 @@
-import { generateSecret, hashSecret, secretsMatch } from './_crypto';
-import { getDb } from './_db';
-import { errorResponse, HttpError, json, readJson, requiredString } from './_http';
-import { family, familyLink, meta } from './_schema';
+import { generateSecret, hashSecret, secretsMatch } from './_crypto.js';
+import { getDb } from './_db.js';
+import { errorResponse, HttpError, json, readJson, requiredString } from './_http.js';
+import { family, familyLink, meta } from './_schema.js';
 
 function assertSetupKey(candidate: string): void {
   const expected = process.env.SETUP_KEY;

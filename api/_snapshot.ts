@@ -1,9 +1,9 @@
 import { desc, eq, gt, isNull, or } from 'drizzle-orm';
-import type { CartState } from '../shared/ops';
-import type { CartEntry } from '../shared/reducer';
-import type { UnitId } from '../shared/units';
-import type { Transaction } from './_db';
-import { getDb } from './_db';
+import type { CartState } from '../shared/ops.js';
+import type { CartEntry } from '../shared/reducer.js';
+import type { UnitId } from '../shared/units.js';
+import type { Transaction } from './_db.js';
+import { getDb } from './_db.js';
 import {
   cartEntry,
   cartEntryContributor,
@@ -12,7 +12,7 @@ import {
   member,
   meta,
   purchaseCount,
-} from './_schema';
+} from './_schema.js';
 
 export interface SnapshotCategory {
   readonly slug: string;

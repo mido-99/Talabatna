@@ -1,4 +1,4 @@
-import { HttpError } from './_http';
+import { HttpError } from './_http.js';
 
 export const maxMemberNameLength = 40;
 

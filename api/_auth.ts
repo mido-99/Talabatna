@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm';
-import { getDb } from './_db';
-import { hashSecret } from './_crypto';
-import { HttpError } from './_http';
-import { family, member } from './_schema';
+import { getDb } from './_db.js';
+import { hashSecret } from './_crypto.js';
+import { HttpError } from './_http.js';
+import { family, member } from './_schema.js';
 
 interface Session {
   readonly member: {
