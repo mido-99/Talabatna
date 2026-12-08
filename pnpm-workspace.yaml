@@ -1,3 +1,5 @@
+allowBuilds:
+  esbuild: true
 minimumReleaseAgeExclude:
   - '@typescript-eslint/eslint-plugin@8.75.0'
   - '@typescript-eslint/parser@8.75.0'
@@ -10,3 +12,6 @@ minimumReleaseAgeExclude:
   - '@typescript-eslint/utils@8.75.0'
   - '@typescript-eslint/visitor-keys@8.75.0'
   - typescript-eslint@8.75.0
+  - '@vercel/cli-config@0.5.0'
+  - '@vercel/functions@3.12.2'
+  - '@vercel/oidc@5.0.2'

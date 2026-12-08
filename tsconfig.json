@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "shared", "api", "vite.config.ts"]
+  "include": ["src", "shared", "api", "vite.config.ts", "drizzle.config.ts"]
 }
