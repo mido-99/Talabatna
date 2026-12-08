@@ -46,6 +46,11 @@ export interface FamilyState {
  * Reads the version and everything the phone cannot get from the bundled
  * catalog in one REPEATABLE READ transaction, so the returned version always
  * describes exactly the returned snapshot.
+ *
+ * Client merge contract: a bundled seeded item or Category that is absent from
+ * the snapshot is pristine and must be shown with its seed values (a restored
+ * item drops out of the snapshot). A seeded row that is present overlays its
+ * overridden fields onto the bundled row by slug and keeps the bundled aliases.
  */
 export async function readSnapshot(): Promise<FamilyState> {
   return getDb().transaction(
@@ -140,7 +145,7 @@ async function readCategories(transaction: Transaction): Promise<SnapshotCategor
       hidden: category.hidden,
     })
     .from(category)
-    .where(or(eq(category.seeded, false), eq(category.hidden, true)))
+    .where(or(eq(category.seeded, false), eq(category.hidden, true), eq(category.overridden, true)))
     .orderBy(category.sortOrder, category.slug);
 }
 
@@ -156,7 +161,13 @@ async function readItems(transaction: Transaction): Promise<SnapshotItem[]> {
     })
     .from(catalogItem)
     .innerJoin(category, eq(catalogItem.categoryId, category.id))
-    .where(or(eq(catalogItem.seeded, false), eq(catalogItem.hidden, true)))
+    .where(
+      or(
+        eq(catalogItem.seeded, false),
+        eq(catalogItem.hidden, true),
+        eq(catalogItem.overridden, true),
+      ),
+    )
     .orderBy(catalogItem.slug);
   return items.map((item) => ({ ...item, defaultUnit: item.defaultUnit as UnitId }));
 }

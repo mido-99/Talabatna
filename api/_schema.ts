@@ -75,8 +75,9 @@ export const category = talabatna.table(
     sortOrder: integer('sort_order').notNull().default(0),
     hidden: boolean('hidden').notNull().default(false),
     // Seeded rows ship in the bundled catalog asset; only custom rows and
-    // hidden flags need to travel in the sync snapshot.
+    // rows the Family changed (hidden or edited) travel in the sync snapshot.
     seeded: boolean('seeded').notNull().default(false),
+    overridden: boolean('overridden').notNull().default(false),
     createdAt: createdAt(),
   },
   (table) => [uniqueIndex('category_slug_unique').on(table.slug)],
@@ -95,6 +96,7 @@ export const catalogItem = talabatna.table(
     defaultUnit: text('default_unit').notNull(),
     hidden: boolean('hidden').notNull().default(false),
     seeded: boolean('seeded').notNull().default(false),
+    overridden: boolean('overridden').notNull().default(false),
     createdAt: createdAt(),
   },
   (table) => [uniqueIndex('catalog_item_slug_unique').on(table.slug)],

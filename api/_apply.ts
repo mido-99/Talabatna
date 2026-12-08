@@ -1,14 +1,23 @@
+import { randomUUID } from 'node:crypto';
 import { count, eq, sql } from 'drizzle-orm';
+import { isSingleEmoji } from '../shared/catalog';
 import type {
   AddOp,
-  CartOp,
   CartState,
+  CatalogAddOp,
+  CatalogEditOp,
+  CatalogHideOp,
+  CatalogRestoreOp,
+  CategoryAddOp,
+  CategoryEditOp,
+  CategoryId,
   ItemId,
   OpStatus,
   RemoveOp,
   SetNoteOp,
   SetStateOp,
   SetUnitOp,
+  SyncOp,
 } from '../shared/ops';
 import { cartStates, opsVersion } from '../shared/ops';
 import type { UnitId } from '../shared/units';
@@ -18,6 +27,7 @@ import {
   cartEntry,
   cartEntryContributor,
   catalogItem,
+  category,
   opLog,
   purchaseCount,
   pushBatch,
@@ -27,17 +37,20 @@ import { bumpVersion } from './_version';
 const maxOpIdLength = 100;
 const maxNoteLength = 200;
 const maxItemLength = 100;
+const maxNameLength = 80;
+const hexColor = /^#[0-9a-f]{6}$/i;
 
 /**
  * Validates one op from an untrusted phone. Returns null when the op has a
  * well-formed `op_id` but is otherwise malformed (bad fields, forged actor,
- * unknown type, out-of-bounds note, item or op_id) so the caller can ack it
+ * unknown type, out-of-bounds name, note, colour, item, category or op_id, an
+ * emoji that is not one grapheme) so the caller can ack it
  * `dropped`. Shape errors that leave nothing to ack (a non-array `ops`, a
  * non-object element, a missing or empty `op_id`) are rejected with 400 at the
  * request level, and an op whose `v` is not the current version is rejected
  * there with 426 before anything is applied.
  */
-export function parseCartOp(value: unknown, memberId: string): CartOp | null {
+export function parseCartOp(value: unknown, memberId: string): SyncOp | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     return null;
   }
@@ -64,6 +77,18 @@ export function parseCartOp(value: unknown, memberId: string): CartOp | null {
       return parseRemove(base, op);
     case 'finish_trip':
       return { ...base, type: 'finish_trip' };
+    case 'catalog_add':
+      return parseCatalogAdd(base, op);
+    case 'catalog_edit':
+      return parseCatalogEdit(base, op);
+    case 'catalog_hide':
+      return parseCatalogHide(base, op);
+    case 'catalog_restore':
+      return parseCatalogRestore(base, op);
+    case 'category_add':
+      return parseCategoryAdd(base, op);
+    case 'category_edit':
+      return parseCategoryEdit(base, op);
     default:
       return null;
   }
@@ -127,8 +152,90 @@ function parseRemove(base: OpBase, op: Record<string, unknown>): RemoveOp | null
   return { ...base, type: 'remove', item: op.item };
 }
 
+function parseCatalogAdd(base: OpBase, op: Record<string, unknown>): CatalogAddOp | null {
+  const name = parseName(op.name);
+  if (name === null || !isEmoji(op.emoji) || !isCategory(op.category) || !isUnit(op.unit)) {
+    return null;
+  }
+  return {
+    ...base,
+    type: 'catalog_add',
+    name,
+    emoji: op.emoji,
+    category: op.category,
+    unit: op.unit,
+  };
+}
+
+function parseCatalogEdit(base: OpBase, op: Record<string, unknown>): CatalogEditOp | null {
+  const name = parseName(op.name);
+  if (
+    !isItem(op.item) ||
+    name === null ||
+    !isEmoji(op.emoji) ||
+    !isCategory(op.category) ||
+    !isUnit(op.unit)
+  ) {
+    return null;
+  }
+  return {
+    ...base,
+    type: 'catalog_edit',
+    item: op.item,
+    name,
+    emoji: op.emoji,
+    category: op.category,
+    unit: op.unit,
+  };
+}
+
+function parseCatalogHide(base: OpBase, op: Record<string, unknown>): CatalogHideOp | null {
+  if (!isItem(op.item)) {
+    return null;
+  }
+  return { ...base, type: 'catalog_hide', item: op.item };
+}
+
+function parseCatalogRestore(base: OpBase, op: Record<string, unknown>): CatalogRestoreOp | null {
+  if (!isItem(op.item)) {
+    return null;
+  }
+  return { ...base, type: 'catalog_restore', item: op.item };
+}
+
+function parseCategoryAdd(base: OpBase, op: Record<string, unknown>): CategoryAddOp | null {
+  const name = parseName(op.name);
+  if (name === null || !isColor(op.color)) {
+    return null;
+  }
+  return { ...base, type: 'category_add', name, color: op.color };
+}
+
+function parseCategoryEdit(base: OpBase, op: Record<string, unknown>): CategoryEditOp | null {
+  const name = parseName(op.name);
+  if (!isCategory(op.category) || name === null || !isColor(op.color)) {
+    return null;
+  }
+  return { ...base, type: 'category_edit', category: op.category, name, color: op.color };
+}
+
+function parseName(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  const name = value.trim();
+  if (name === '' || name.length > maxNameLength || name.includes('\u0000')) {
+    return null;
+  }
+  return name;
+}
+
 function isItem(value: unknown): value is ItemId {
   return typeof value === 'string' && value !== '' && value.length <= maxItemLength;
+}
+
+function isCategory(value: unknown): value is CategoryId {
+  return isItem(value);
 }
 
 function isUnit(value: unknown): value is UnitId {
@@ -139,6 +246,14 @@ function isState(value: unknown): value is CartState {
   return cartStates.some((state) => state === value);
 }
 
+function isEmoji(value: unknown): value is string {
+  return typeof value === 'string' && isSingleEmoji(value);
+}
+
+function isColor(value: unknown): value is string {
+  return typeof value === 'string' && hexColor.test(value);
+}
+
 function isInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value);
 }
@@ -146,7 +261,7 @@ function isInteger(value: unknown): value is number {
 export async function applyOp(
   transaction: Transaction,
   memberId: string,
-  op: CartOp,
+  op: SyncOp,
 ): Promise<OpStatus> {
   const inserted = await transaction
     .insert(opLog)
@@ -158,19 +273,31 @@ export async function applyOp(
     return 'duplicate';
   }
 
-  const status = await applyCartOp(transaction, memberId, op);
+  const status = await applySyncOp(transaction, memberId, op);
   if (status === 'applied') {
     await bumpVersion(transaction);
   }
   return status;
 }
 
-async function applyCartOp(
+async function applySyncOp(
   transaction: Transaction,
   memberId: string,
-  op: CartOp,
+  op: SyncOp,
 ): Promise<OpStatus> {
   switch (op.type) {
+    case 'catalog_add':
+      return applyCatalogAdd(transaction, op);
+    case 'catalog_edit':
+      return applyCatalogEdit(transaction, op);
+    case 'catalog_hide':
+      return applyCatalogHide(transaction, op);
+    case 'catalog_restore':
+      return applyCatalogRestore(transaction, op);
+    case 'category_add':
+      return applyCategoryAdd(transaction, op);
+    case 'category_edit':
+      return applyCategoryEdit(transaction, op);
     case 'add':
       return applyAdd(transaction, memberId, op);
     case 'set_state':
@@ -184,6 +311,104 @@ async function applyCartOp(
     case 'finish_trip':
       return applyFinishTrip(transaction, memberId);
   }
+}
+
+async function applyCatalogAdd(transaction: Transaction, op: CatalogAddOp): Promise<OpStatus> {
+  const categoryId = await resolveCategoryId(transaction, op.category);
+  if (categoryId === null) {
+    return 'dropped';
+  }
+
+  await transaction.insert(catalogItem).values({
+    slug: generatedSlug('item'),
+    name: op.name,
+    emoji: op.emoji,
+    categoryId,
+    defaultUnit: op.unit,
+    seeded: false,
+  });
+  return 'applied';
+}
+
+async function applyCatalogEdit(transaction: Transaction, op: CatalogEditOp): Promise<OpStatus> {
+  const categoryId = await resolveCategoryId(transaction, op.category);
+  if (categoryId === null) {
+    return 'dropped';
+  }
+
+  const updated = await transaction
+    .update(catalogItem)
+    .set({
+      name: op.name,
+      emoji: op.emoji,
+      categoryId,
+      defaultUnit: op.unit,
+      overridden: true,
+    })
+    .where(eq(catalogItem.slug, op.item))
+    .returning({ id: catalogItem.id });
+  return updated.length === 0 ? 'dropped' : 'applied';
+}
+
+async function applyCatalogHide(transaction: Transaction, op: CatalogHideOp): Promise<OpStatus> {
+  const updated = await transaction
+    .update(catalogItem)
+    .set({ hidden: true })
+    .where(eq(catalogItem.slug, op.item))
+    .returning({ id: catalogItem.id });
+  return updated.length === 0 ? 'dropped' : 'applied';
+}
+
+async function applyCatalogRestore(
+  transaction: Transaction,
+  op: CatalogRestoreOp,
+): Promise<OpStatus> {
+  const updated = await transaction
+    .update(catalogItem)
+    .set({ hidden: false })
+    .where(eq(catalogItem.slug, op.item))
+    .returning({ id: catalogItem.id });
+  return updated.length === 0 ? 'dropped' : 'applied';
+}
+
+async function applyCategoryAdd(transaction: Transaction, op: CategoryAddOp): Promise<OpStatus> {
+  const [row] = await transaction
+    .select({ maxSortOrder: sql<number>`coalesce(max(${category.sortOrder}), -1)` })
+    .from(category);
+
+  await transaction.insert(category).values({
+    slug: generatedSlug('category'),
+    name: op.name,
+    color: op.color,
+    sortOrder: (row?.maxSortOrder ?? -1) + 1,
+    seeded: false,
+  });
+  return 'applied';
+}
+
+async function applyCategoryEdit(transaction: Transaction, op: CategoryEditOp): Promise<OpStatus> {
+  const updated = await transaction
+    .update(category)
+    .set({ name: op.name, color: op.color, overridden: true })
+    .where(eq(category.slug, op.category))
+    .returning({ id: category.id });
+  return updated.length === 0 ? 'dropped' : 'applied';
+}
+
+function generatedSlug(kind: 'item' | 'category'): string {
+  return `custom-${kind}-${randomUUID()}`;
+}
+
+async function resolveCategoryId(
+  transaction: Transaction,
+  slug: CategoryId,
+): Promise<string | null> {
+  const [row] = await transaction
+    .select({ id: category.id })
+    .from(category)
+    .where(eq(category.slug, slug))
+    .limit(1);
+  return row?.id ?? null;
 }
 
 async function resolveItemId(transaction: Transaction, slug: ItemId): Promise<string | null> {

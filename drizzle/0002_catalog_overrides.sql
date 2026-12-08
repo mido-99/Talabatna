@@ -1,0 +1,2 @@
+ALTER TABLE "talabatna"."catalog_item" ADD COLUMN "overridden" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "talabatna"."category" ADD COLUMN "overridden" boolean DEFAULT false NOT NULL;

@@ -8,6 +8,8 @@ export type MemberId = string;
 
 export type ItemId = string;
 
+export type CategoryId = string;
+
 export const cartStates = ['needed', 'bought', 'later'] as const;
 
 export type CartState = (typeof cartStates)[number];
@@ -58,3 +60,48 @@ export interface FinishTripOp extends BaseOp {
 }
 
 export type CartOp = AddOp | SetStateOp | SetNoteOp | SetUnitOp | RemoveOp | FinishTripOp;
+
+export interface CatalogAddOp extends BaseOp {
+  readonly type: 'catalog_add';
+  readonly name: string;
+  readonly emoji: string;
+  readonly category: CategoryId;
+  readonly unit: UnitId;
+}
+
+export interface CatalogEditOp extends BaseOp {
+  readonly type: 'catalog_edit';
+  readonly item: ItemId;
+  readonly name: string;
+  readonly emoji: string;
+  readonly category: CategoryId;
+  readonly unit: UnitId;
+}
+
+export interface CatalogHideOp extends BaseOp {
+  readonly type: 'catalog_hide';
+  readonly item: ItemId;
+}
+
+export interface CatalogRestoreOp extends BaseOp {
+  readonly type: 'catalog_restore';
+  readonly item: ItemId;
+}
+
+export interface CategoryAddOp extends BaseOp {
+  readonly type: 'category_add';
+  readonly name: string;
+  readonly color: string;
+}
+
+export interface CategoryEditOp extends BaseOp {
+  readonly type: 'category_edit';
+  readonly category: CategoryId;
+  readonly name: string;
+  readonly color: string;
+}
+
+export type CatalogOp =
+  CatalogAddOp | CatalogEditOp | CatalogHideOp | CatalogRestoreOp | CategoryAddOp | CategoryEditOp;
+
+export type SyncOp = CartOp | CatalogOp;

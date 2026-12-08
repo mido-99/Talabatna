@@ -62,6 +62,79 @@ describe('parseCartOp', () => {
   });
 });
 
+describe('parseCartOp catalog ops', () => {
+  const base = { v: 1, op_id: 'catalog-1', actor } as const;
+
+  it('keeps a well-formed catalog add', () => {
+    const op = {
+      ...base,
+      type: 'catalog_add',
+      name: 'شيبسي',
+      emoji: '🍟',
+      category: 'grocery',
+      unit: 'bag',
+    };
+
+    expect(parseCartOp(op, actor)).toEqual(op);
+  });
+
+  it('keeps a well-formed category edit', () => {
+    const op = {
+      ...base,
+      type: 'category_edit',
+      category: 'other',
+      name: 'حلويات',
+      color: '#aabbcc',
+    };
+
+    expect(parseCartOp(op, actor)).toEqual(op);
+  });
+
+  it.each<[string, unknown]>([
+    [
+      'an unknown unit',
+      {
+        ...base,
+        type: 'catalog_add',
+        name: 'شيبسي',
+        emoji: '🍟',
+        category: 'grocery',
+        unit: 'sack',
+      },
+    ],
+    [
+      'a missing category',
+      {
+        ...base,
+        type: 'catalog_add',
+        name: 'شيبسي',
+        emoji: '🍟',
+        category: '',
+        unit: 'bag',
+      },
+    ],
+    [
+      'a non-emoji value',
+      {
+        ...base,
+        type: 'catalog_add',
+        name: 'شيبسي',
+        emoji: 'chips',
+        category: 'grocery',
+        unit: 'bag',
+      },
+    ],
+    [
+      'a name over 80 characters',
+      { ...base, type: 'category_add', name: 'ن'.repeat(81), color: '#aabbcc' },
+    ],
+    ['a malformed colour', { ...base, type: 'category_add', name: 'حلويات', color: 'red' }],
+    ['a missing item to hide', { ...base, type: 'catalog_hide', item: '' }],
+  ])('drops a catalog op with %s', (_label, value) => {
+    expect(parseCartOp(value, actor)).toBeNull();
+  });
+});
+
 describe('hasUnsupportedOpVersion', () => {
   it('flags an op object built for another version', () => {
     expect(hasUnsupportedOpVersion([addOp()])).toBe(false);
