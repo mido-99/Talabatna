@@ -9,9 +9,9 @@ import type {
   SetNoteOp,
   SetStateOp,
   SetUnitOp,
-} from './ops';
-import type { UnitId } from './units';
-import { clampSteps } from './units';
+} from './ops.js';
+import type { UnitId } from './units.js';
+import { clampSteps } from './units.js';
 
 export interface CartEntry {
   readonly item: ItemId;

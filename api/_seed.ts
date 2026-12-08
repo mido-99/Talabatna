@@ -1,6 +1,6 @@
-import { catalogSeed } from '../shared/catalog';
-import type { Database, Transaction } from './_db';
-import { catalogItem, category } from './_schema';
+import { catalogSeed } from '../shared/catalog.js';
+import type { Database, Transaction } from './_db.js';
+import { catalogItem, category } from './_schema.js';
 
 /**
  * Writes the bundled Catalog into an empty database and re-applies it safely:

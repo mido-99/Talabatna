@@ -1,15 +1,15 @@
 import { timingSafeEqual } from 'node:crypto';
 import { and, eq, isNull, ne, sql } from 'drizzle-orm';
-import type { PushNotification } from '../shared/notifications';
-import { getDb } from './_db';
-import { errorResponse, json } from './_http';
+import type { PushNotification } from '../shared/notifications.js';
+import { getDb } from './_db.js';
+import { errorResponse, json } from './_http.js';
 import {
   buildAddNotification,
   buildTripNotification,
   defaultPushSender,
   type PushSender,
-} from './_push';
-import { member, pushBatch, pushSubscription } from './_schema';
+} from './_push.js';
+import { member, pushBatch, pushSubscription } from './_schema.js';
 
 const maxBatchesPerFlush = 20;
 const maxFailures = 5;

@@ -1,4 +1,4 @@
-import type { UnitId } from './units';
+import type { UnitId } from './units.js';
 
 export const opsVersion = 1;
 

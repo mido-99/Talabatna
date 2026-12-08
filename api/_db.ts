@@ -1,7 +1,7 @@
 import { attachDatabasePool } from '@vercel/functions';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
-import * as schema from './_schema';
+import * as schema from './_schema.js';
 
 export type Database = NodePgDatabase<typeof schema>;
 

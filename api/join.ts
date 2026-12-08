@@ -1,10 +1,10 @@
 import { and, eq } from 'drizzle-orm';
-import { generateSecret, hashSecret } from './_crypto';
-import { getDb } from './_db';
-import { errorResponse, HttpError, json, readJson, requiredString } from './_http';
-import { readMemberName } from './_name';
-import { family, familyLink, member } from './_schema';
-import { bumpVersion } from './_version';
+import { generateSecret, hashSecret } from './_crypto.js';
+import { getDb } from './_db.js';
+import { errorResponse, HttpError, json, readJson, requiredString } from './_http.js';
+import { readMemberName } from './_name.js';
+import { family, familyLink, member } from './_schema.js';
+import { bumpVersion } from './_version.js';
 
 interface JoinInput {
   readonly name: string;

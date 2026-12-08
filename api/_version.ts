@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
-import type { Transaction } from './_db';
-import { meta } from './_schema';
+import type { Transaction } from './_db.js';
+import { meta } from './_schema.js';
 
 /**
  * Advances the Family version inside the caller's transaction, so a snapshot

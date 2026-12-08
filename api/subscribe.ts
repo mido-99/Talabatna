@@ -1,8 +1,8 @@
 import { and, eq, sql } from 'drizzle-orm';
-import { requireMember } from './_auth';
-import { getDb } from './_db';
-import { errorResponse, HttpError, json, readJson } from './_http';
-import { pushSubscription } from './_schema';
+import { requireMember } from './_auth.js';
+import { getDb } from './_db.js';
+import { errorResponse, HttpError, json, readJson } from './_http.js';
+import { pushSubscription } from './_schema.js';
 
 const maxEndpointLength = 2048;
 const maxKeyLength = 256;

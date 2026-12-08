@@ -1,7 +1,7 @@
 import * as webpush from 'web-push';
-import type { PushNotification } from '../shared/notifications';
-import { strings } from '../shared/strings';
-import { toArabicDigits } from '../shared/units';
+import type { PushNotification } from '../shared/notifications.js';
+import { strings } from '../shared/strings.js';
+import { toArabicDigits } from '../shared/units.js';
 
 export interface PushSubscription {
   readonly endpoint: string;

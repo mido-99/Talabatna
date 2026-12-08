@@ -1,10 +1,10 @@
 import { and, eq } from 'drizzle-orm';
-import { requireMember } from './_auth';
-import { generateSecret, hashSecret } from './_crypto';
-import { getDb } from './_db';
-import { errorResponse, json } from './_http';
-import { family, familyLink } from './_schema';
-import { bumpVersion } from './_version';
+import { requireMember } from './_auth.js';
+import { generateSecret, hashSecret } from './_crypto.js';
+import { getDb } from './_db.js';
+import { errorResponse, json } from './_http.js';
+import { family, familyLink } from './_schema.js';
+import { bumpVersion } from './_version.js';
 
 export async function POST(request: Request): Promise<Response> {
   try {

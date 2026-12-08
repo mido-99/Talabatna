@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { count, eq, sql } from 'drizzle-orm';
-import { isSingleEmoji } from '../shared/catalog';
+import { isSingleEmoji } from '../shared/catalog.js';
 import type {
   AddOp,
   CartState,
@@ -18,11 +18,11 @@ import type {
   SetStateOp,
   SetUnitOp,
   SyncOp,
-} from '../shared/ops';
-import { cartStates, opsVersion } from '../shared/ops';
-import type { UnitId } from '../shared/units';
-import { clampSteps, maxSteps, units } from '../shared/units';
-import type { Transaction } from './_db';
+} from '../shared/ops.js';
+import { cartStates, opsVersion } from '../shared/ops.js';
+import type { UnitId } from '../shared/units.js';
+import { clampSteps, maxSteps, units } from '../shared/units.js';
+import type { Transaction } from './_db.js';
 import {
   cartEntry,
   cartEntryContributor,
@@ -31,8 +31,8 @@ import {
   opLog,
   purchaseCount,
   pushBatch,
-} from './_schema';
-import { bumpVersion } from './_version';
+} from './_schema.js';
+import { bumpVersion } from './_version.js';
 
 const maxOpIdLength = 100;
 const maxNoteLength = 200;
