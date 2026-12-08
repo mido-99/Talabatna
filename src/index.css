@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+@source not './**/*.test.ts';
+
+@theme {
+  --font-sans: 'Cairo Variable', ui-sans-serif, system-ui, sans-serif;
+}

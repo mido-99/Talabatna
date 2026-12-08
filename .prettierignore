@@ -1,0 +1,14 @@
+dist/
+node_modules/
+pnpm-lock.yaml
+pnpm-workspace.yaml
+coverage/
+playwright-report/
+test-results/
+.vercel/
+.wolf/
+.claude/
+.impeccable/
+.opencode/
+AGENTS.md
+PRODUCT.md
