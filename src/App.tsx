@@ -8,7 +8,8 @@ import { Tabs, type TabId } from './Tabs';
 import { createSyncClient } from './sync';
 import { applyTheme, saveTheme, watchSystemTheme } from './theme';
 import { readFamilyLinkFromUrl, removeFamilyLinkFromUrl } from './familyLink';
-import { getSetting, readSession, type Session, type Theme } from './db';
+import { deleteLocalDatabase, getSetting, readSession, type Session, type Theme } from './db';
+import { failureName, withTimeout } from './timeout';
 import { guardRoot } from './backStack';
 import { Toast } from './components/Toast';
 import { setHighlightItem } from './highlight';
@@ -19,8 +20,11 @@ import { applyAppUpdate, type Pwa } from './pwa';
 import { PwaPrompts } from './PwaPrompts';
 import { SettingsPage } from './pages/Settings';
 
+const sessionReadTimeout = 5_000;
+
 export function App({ pwa }: { readonly pwa: Pwa }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [startFailure, setStartFailure] = useState<string | null>(null);
   const [joinLink, setJoinLink] = useState<string | null>(readFamilyLinkFromUrl);
   const [activeTab, setActiveTab] = useState<TabId>('cart');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -49,11 +53,18 @@ export function App({ pwa }: { readonly pwa: Pwa }) {
 
   useEffect(() => {
     let cancelled = false;
-    void readSession().then((stored) => {
-      if (!cancelled) {
-        setSession(stored);
-      }
-    });
+    void withTimeout(readSession(), sessionReadTimeout).then(
+      (stored) => {
+        if (!cancelled) {
+          setSession(stored);
+        }
+      },
+      (caught: unknown) => {
+        if (!cancelled) {
+          setStartFailure(failureName(caught));
+        }
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -115,6 +126,10 @@ export function App({ pwa }: { readonly pwa: Pwa }) {
       }
     }
     await client.signOut();
+  }
+
+  if (session === undefined && startFailure !== null) {
+    return <StartFailure reason={startFailure} />;
   }
 
   if (session === undefined) {
@@ -191,5 +206,42 @@ function UpdatePrompt({ onUpdate }: { readonly onUpdate: () => void }) {
         {strings.updateNow}
       </button>
     </div>
+  );
+}
+
+function StartFailure({ reason }: { readonly reason: string }) {
+  const [resetting, setResetting] = useState(false);
+
+  async function reset(): Promise<void> {
+    setResetting(true);
+    try {
+      await withTimeout(deleteLocalDatabase(), sessionReadTimeout);
+    } finally {
+      window.location.reload();
+    }
+  }
+
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-[#1c2a5e] p-6 text-[#f7f1e3]">
+      <p className="text-xl font-bold">{strings.startFailed}</p>
+      <p dir="ltr" className="text-sm opacity-70">
+        {reason}
+      </p>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className="min-h-12 w-full max-w-xs rounded-xl bg-[#f7f1e3] px-4 text-lg font-bold text-[#1c2a5e]"
+      >
+        {strings.startRetry}
+      </button>
+      <button
+        type="button"
+        disabled={resetting}
+        onClick={() => void reset()}
+        className="min-h-12 w-full max-w-xs rounded-xl border-2 border-[#f7f1e3] px-4 text-lg font-bold"
+      >
+        {strings.startReset}
+      </button>
+    </main>
   );
 }
