@@ -9,7 +9,10 @@ import { createSyncClient } from './sync';
 import { applyTheme, saveTheme, watchSystemTheme } from './theme';
 import { readFamilyLinkFromUrl, removeFamilyLinkFromUrl } from './familyLink';
 import { getSetting, readSession, type Session, type Theme } from './db';
+import { guardRoot } from './backStack';
+import { Toast } from './components/Toast';
 import { setHighlightItem } from './highlight';
+import { useBackLayer } from './useBackLayer';
 import { AddPage } from './pages/Add';
 import { CartPage } from './pages/Cart';
 import { applyAppUpdate, type Pwa } from './pwa';
@@ -23,6 +26,7 @@ export function App({ pwa }: { readonly pwa: Pwa }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [theme, setTheme] = useState<Theme>('system');
+  const [exitHint, setExitHint] = useState(0);
   const client = useMemo(() => createSyncClient(), []);
   const syncState = useSyncExternalStore(client.subscribe, client.getState);
 
@@ -68,6 +72,18 @@ export function App({ pwa }: { readonly pwa: Pwa }) {
     }
     return client.start({ onSignedOut: handleSignedOut });
   }, [client, session]);
+
+  const signedIn = session !== undefined && session !== null;
+
+  useEffect(() => {
+    if (!signedIn) {
+      return;
+    }
+    return guardRoot(() => setExitHint((count) => count + 1));
+  }, [signedIn]);
+
+  useBackLayer(signedIn && settingsOpen, () => setSettingsOpen(false));
+  useBackLayer(signedIn && activeTab === 'add', () => setActiveTab('cart'));
 
   function handleSignedOut(): void {
     setSession(null);
@@ -143,6 +159,9 @@ export function App({ pwa }: { readonly pwa: Pwa }) {
           />
         )}
       </Tabs>
+      {exitHint === 0 ? null : (
+        <Toast key={exitHint} message={strings.backAgainToExit} onDismiss={() => setExitHint(0)} />
+      )}
       {settingsOpen ? (
         <SettingsPage
           theme={theme}

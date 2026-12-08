@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { strings } from '../../shared/strings';
 import { Card } from '../components/Card';
 import { DetailSheet } from '../components/DetailSheet';
+import { useBackLayer } from '../useBackLayer';
 import { FinishBar } from '../components/FinishBar';
 import { Section } from '../components/Section';
 import { buildCatalogView, type CatalogView } from '../catalogView';
@@ -72,6 +73,8 @@ export function CartPage({ onGoToAdd }: CartPageProps) {
   const [confirming, setConfirming] = useState(false);
   const [laterOpen, setLaterOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useBackLayer(selected !== null, () => setSelected(null));
+  useBackLayer(confirming, () => setConfirming(false));
 
   const arrangement = useMemo(
     () =>
