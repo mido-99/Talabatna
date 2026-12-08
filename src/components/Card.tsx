@@ -32,6 +32,7 @@ export function Card({
   return (
     <div
       {...swipe.handlers}
+      data-testid={`cart-card-${line.item.slug}`}
       className={`relative touch-pan-y select-none motion-reduce:transition-none ${
         swipe.dragging ? '' : 'transition-transform duration-150 ease-out'
       }`}

@@ -468,6 +468,7 @@ export function SettingsPage({
                   editingName ? undefined : (
                     <button
                       type="button"
+                      data-testid="settings-name-edit"
                       onClick={startNameEdit}
                       className="min-h-12 shrink-0 rounded-xl border-2 border-[#1c2a5e] px-4 text-base font-bold dark:border-[#f7f1e3]"
                     >
