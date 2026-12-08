@@ -14,6 +14,7 @@ export const strings = {
   addTab: 'أضف',
   settings: 'الإعدادات',
   close: 'قفل',
+  backAgainToExit: 'اضغط رجوع تاني للخروج',
   offline: 'غير متصل',
   updateRequired: 'في تحديث جديد للتطبيق',
   updateNow: 'تحديث',
