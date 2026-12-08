@@ -157,6 +157,9 @@ function parseCatalogAdd(base: OpBase, op: Record<string, unknown>): CatalogAddO
   if (name === null || !isEmoji(op.emoji) || !isCategory(op.category) || !isUnit(op.unit)) {
     return null;
   }
+  if (op.qtySteps !== undefined && (!isInteger(op.qtySteps) || op.qtySteps < 1)) {
+    return null;
+  }
   return {
     ...base,
     type: 'catalog_add',
@@ -164,6 +167,7 @@ function parseCatalogAdd(base: OpBase, op: Record<string, unknown>): CatalogAddO
     emoji: op.emoji,
     category: op.category,
     unit: op.unit,
+    ...(op.qtySteps === undefined ? {} : { qtySteps: op.qtySteps }),
   };
 }
 
@@ -287,7 +291,7 @@ async function applySyncOp(
 ): Promise<OpStatus> {
   switch (op.type) {
     case 'catalog_add':
-      return applyCatalogAdd(transaction, op);
+      return applyCatalogAdd(transaction, memberId, op);
     case 'catalog_edit':
       return applyCatalogEdit(transaction, op);
     case 'catalog_hide':
@@ -313,21 +317,37 @@ async function applySyncOp(
   }
 }
 
-async function applyCatalogAdd(transaction: Transaction, op: CatalogAddOp): Promise<OpStatus> {
+async function applyCatalogAdd(
+  transaction: Transaction,
+  memberId: string,
+  op: CatalogAddOp,
+): Promise<OpStatus> {
   const categoryId = await resolveCategoryId(transaction, op.category);
   if (categoryId === null) {
     return 'dropped';
   }
 
+  const slug = generatedSlug('item');
   await transaction.insert(catalogItem).values({
-    slug: generatedSlug('item'),
+    slug,
     name: op.name,
     emoji: op.emoji,
     categoryId,
     defaultUnit: op.unit,
     seeded: false,
   });
-  return 'applied';
+  if (op.qtySteps === undefined) {
+    return 'applied';
+  }
+  return applyAdd(transaction, memberId, {
+    v: op.v,
+    op_id: op.op_id,
+    actor: op.actor,
+    type: 'add',
+    item: slug,
+    unit: op.unit,
+    deltaSteps: op.qtySteps,
+  });
 }
 
 async function applyCatalogEdit(transaction: Transaction, op: CatalogEditOp): Promise<OpStatus> {

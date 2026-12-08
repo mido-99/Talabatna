@@ -10,9 +10,10 @@ interface RowProps {
   readonly color: string;
   readonly cart: Cart;
   readonly onAdd: (steps: number) => void;
+  readonly onEdit: () => void;
 }
 
-export function Row({ item, color, cart, onAdd }: RowProps) {
+export function Row({ item, color, cart, onAdd, onEdit }: RowProps) {
   const entry = cart.get(item.slug);
   // The parent keys a Row by this unit, so a unit change remounts it with a
   // fresh quantity instead of keeping a step count from the old unit.
@@ -36,6 +37,14 @@ export function Row({ item, color, cart, onAdd }: RowProps) {
             </p>
           )}
         </div>
+        <button
+          type="button"
+          aria-label={`${strings.addEditItem} ${item.name}`}
+          onClick={onEdit}
+          className="flex min-h-12 min-w-12 items-center justify-center rounded-xl text-xl opacity-70 active:bg-[#1c2a5e]/10 dark:active:bg-white/10"
+        >
+          <span aria-hidden="true">✏️</span>
+        </button>
       </div>
       <div className="flex items-center justify-between gap-3">
         <button

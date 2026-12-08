@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CatalogCategory, CatalogItem } from '../../shared/catalog';
 import type { Cart } from '../../shared/reducer';
 import { strings } from '../../shared/strings';
-import { errorText } from '../api';
+import { ItemForm } from '../components/ItemForm';
 import { failureName, withTimeout } from '../timeout';
 import { Row } from '../components/Row';
 import { Toast } from '../components/Toast';
@@ -15,9 +15,6 @@ import { submitCatalogOp, submitOp } from '../sync';
 
 const saveTimeout = 5_000;
 const defaultColor = '#1c2a5e';
-const newItemEmoji = '🛒';
-const newItemCategory = 'other';
-const newItemUnit = 'count';
 
 interface AddPageProps {
   readonly onShowCart: (item: string) => void;
@@ -42,7 +39,10 @@ export function AddPage({ onShowCart }: AddPageProps) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const toastId = useRef(0);
-  const creating = useRef(false);
+  const [form, setForm] = useState<{
+    readonly item: CatalogItem | null;
+    readonly name: string;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,31 +109,6 @@ export function AddPage({ onShowCart }: AddPageProps) {
     void addItem(item, initialSteps());
   }
 
-  async function createItem(): Promise<void> {
-    const name = query.trim();
-    if (name === '' || creating.current) {
-      return;
-    }
-    creating.current = true;
-    setError(null);
-    try {
-      await submitCatalogOp({
-        type: 'catalog_add',
-        name,
-        emoji: newItemEmoji,
-        category: newItemCategory,
-        unit: newItemUnit,
-      });
-      setQuery('');
-      toastId.current += 1;
-      setToast({ id: toastId.current, message: strings.addCreated });
-    } catch (caught) {
-      setError(errorText(caught));
-    } finally {
-      creating.current = false;
-    }
-  }
-
   let toastAction: { readonly label: string; readonly onClick: () => void } | undefined;
   if (toast !== null && toast.item !== undefined) {
     const item = toast.item;
@@ -160,6 +135,15 @@ export function AddPage({ onShowCart }: AddPageProps) {
         className="min-h-12 w-full rounded-2xl border-2 border-[#1c2a5e]/20 bg-white px-4 py-3 text-lg dark:bg-[#16204a]"
       />
 
+      <button
+        type="button"
+        onClick={() => setForm({ item: null, name: query.trim() })}
+        className="min-h-12 w-full rounded-2xl border-2 border-dashed border-[#1c2a5e]/40 px-4 text-lg font-black dark:border-[#f7f1e3]/40"
+      >
+        <span aria-hidden="true">＋ </span>
+        {strings.addNewItemTop}
+      </button>
+
       {error !== null ? (
         <p role="alert" className="text-base font-bold text-[#b3261e] dark:text-[#f2a19b]">
           {error}
@@ -173,7 +157,7 @@ export function AddPage({ onShowCart }: AddPageProps) {
               <p className="text-lg font-bold">{strings.addNoMatch}</p>
               <button
                 type="button"
-                onClick={() => void createItem()}
+                onClick={() => setForm({ item: null, name: query.trim() })}
                 className="mt-3 min-h-12 w-full rounded-xl bg-[#1c2a5e] px-4 text-lg font-black text-[#f7f1e3]"
               >
                 {strings.addNewItem}
@@ -190,6 +174,7 @@ export function AddPage({ onShowCart }: AddPageProps) {
                     color={colorFor(item)}
                     cart={cart}
                     onAdd={(steps) => void addItem(item, steps)}
+                    onEdit={() => setForm({ item, name: '' })}
                   />
                 );
               })}
@@ -251,6 +236,7 @@ export function AddPage({ onShowCart }: AddPageProps) {
                       color={category.color}
                       cart={cart}
                       onAdd={(steps) => void addItem(item, steps)}
+                      onEdit={() => setForm({ item, name: '' })}
                     />
                   );
                 })}
@@ -258,6 +244,20 @@ export function AddPage({ onShowCart }: AddPageProps) {
             </section>
           ))}
         </>
+      )}
+
+      {form === null ? null : (
+        <ItemForm
+          item={form.item}
+          initialName={form.name}
+          categories={view.categories}
+          onClose={() => setForm(null)}
+          onSave={submitCatalogOp}
+          onSaved={(message) => {
+            toastId.current += 1;
+            setToast({ id: toastId.current, message });
+          }}
+        />
       )}
 
       {toast === null ? null : (
