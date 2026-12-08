@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CatalogCategory, CatalogItem } from '../../shared/catalog';
 import type { Cart } from '../../shared/reducer';
 import { strings } from '../../shared/strings';
-import { errorText } from '../api';
 import { ItemForm } from '../components/ItemForm';
+import { failureName, withTimeout } from '../timeout';
 import { Row } from '../components/Row';
 import { Toast } from '../components/Toast';
 import { db, readCart, subscribeLocalData, type CatalogRow, type PurchaseCountRow } from '../db';
@@ -13,6 +13,7 @@ import { createCatalogView, type CatalogView } from '../search';
 import { addUnit, initialSteps } from '../stepper';
 import { submitCatalogOp, submitOp } from '../sync';
 
+const saveTimeout = 5_000;
 const defaultColor = '#1c2a5e';
 
 interface AddPageProps {
@@ -86,12 +87,15 @@ export function AddPage({ onShowCart }: AddPageProps) {
       const unit = addUnit(cart, item.slug, item.unit);
       setError(null);
       try {
-        await submitOp({ type: 'add', item: item.slug, unit, deltaSteps: steps });
+        await withTimeout(
+          submitOp({ type: 'add', item: item.slug, unit, deltaSteps: steps }),
+          saveTimeout,
+        );
         toastId.current += 1;
         setToast({ id: toastId.current, message: strings.toastAdded, item: item.slug });
         void requestPushPermissionOnce();
       } catch (caught) {
-        setError(errorText(caught));
+        setError(`${strings.errorStorage} (${failureName(caught)})`);
       }
     },
     [cart],
