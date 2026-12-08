@@ -9,6 +9,8 @@ import { createSyncClient } from './sync';
 import { applyTheme, saveTheme, watchSystemTheme } from './theme';
 import { readFamilyLinkFromUrl, removeFamilyLinkFromUrl } from './familyLink';
 import { getSetting, readSession, type Session, type Theme } from './db';
+import { setHighlightItem } from './highlight';
+import { AddPage } from './pages/Add';
 
 const themeChoices: readonly { readonly id: Theme; readonly label: string }[] = [
   { id: 'system', label: strings.themeSystem },
@@ -106,7 +108,16 @@ export function App() {
           setSettingsError(null);
           setSettingsOpen(true);
         }}
-      />
+      >
+        {activeTab === 'add' ? (
+          <AddPage
+            onShowCart={(item) => {
+              setHighlightItem(item);
+              setActiveTab('cart');
+            }}
+          />
+        ) : null}
+      </Tabs>
       {settingsOpen ? (
         <SettingsPanel
           theme={theme}

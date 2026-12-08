@@ -2,6 +2,7 @@ import type {
   AddOp,
   CartOp,
   CartState,
+  CatalogAddOp,
   FinishTripOp,
   MemberId,
   OpStatus,
@@ -9,6 +10,7 @@ import type {
   SetNoteOp,
   SetStateOp,
   SetUnitOp,
+  SyncOp,
 } from '../shared/ops';
 import { cartStates, opStatuses, opsVersion } from '../shared/ops';
 import type { Cart, CartEntry } from '../shared/reducer';
@@ -20,11 +22,13 @@ import {
   clearLocalData,
   db,
   getSetting,
+  notifyLocalData,
   readCart,
   readSession,
   writeCart,
   writeCatalog,
   writeMembers,
+  writePurchaseCounts,
   writeSetting,
   type CatalogRow,
   type OutboxRow,
@@ -63,6 +67,12 @@ interface Snapshot {
     readonly categories: readonly SnapshotCategory[];
     readonly items: readonly SnapshotItem[];
   };
+  readonly purchaseCounts: readonly SnapshotPurchaseCount[];
+}
+
+interface SnapshotPurchaseCount {
+  readonly item: string;
+  readonly count: number;
 }
 
 interface SyncAck {
@@ -84,7 +94,7 @@ interface VersionInfo {
 
 interface SyncBody {
   readonly v: number;
-  readonly ops: readonly CartOp[];
+  readonly ops: readonly SyncOp[];
   readonly since?: number;
 }
 
@@ -149,6 +159,31 @@ export async function submitOp(draft: OpDraft): Promise<void> {
     }
     const applied = applyOp(await readCart(), op);
     await writeCart(applied.cart);
+    await db.outbox.add({ opId: op.op_id, status: 'pending', op, queuedAt: Date.now() });
+  });
+  notifyLocalData();
+}
+
+/** A Catalog op draft without the fields the sync client owns. */
+export async function submitCatalogAdd(draft: Omit<CatalogAddOp, EnvelopeKeys>): Promise<void> {
+  const session = await readSession();
+  if (session === null) {
+    throw new Error('cannot queue an op without a session');
+  }
+
+  const op: CatalogAddOp = {
+    ...draft,
+    v: opsVersion,
+    op_id: crypto.randomUUID(),
+    actor: session.memberId,
+  };
+
+  // The server assigns the custom item's slug in the snapshot, so there is no
+  // local row to write optimistically; the item appears when the snapshot lands.
+  await db.transaction('rw', [db.outbox, db.settings], async () => {
+    if ((await getSetting('token')) === undefined) {
+      return;
+    }
     await db.outbox.add({ opId: op.op_id, status: 'pending', op, queuedAt: Date.now() });
   });
 }
@@ -396,7 +431,7 @@ async function markAllPending(): Promise<void> {
   await db.outbox.toCollection().modify({ status: 'pending' });
 }
 
-function buildSyncBody(ops: readonly CartOp[], since: number | undefined): SyncBody {
+function buildSyncBody(ops: readonly SyncOp[], since: number | undefined): SyncBody {
   return { v: opsVersion, ops, ...(since === undefined ? {} : { since }) };
 }
 
@@ -417,7 +452,7 @@ async function mergeResponse(body: SyncResponse, sentToken: string): Promise<voi
 
   await db.transaction(
     'rw',
-    [db.cart, db.members, db.catalogOverrides, db.outbox, db.settings],
+    [db.cart, db.members, db.catalogOverrides, db.outbox, db.settings, db.purchaseCounts],
     async () => {
       if ((await getSetting('token')) !== sentToken) {
         return;
@@ -433,6 +468,7 @@ async function mergeResponse(body: SyncResponse, sentToken: string): Promise<voi
       await writeSetting('version', body.version);
     },
   );
+  notifyLocalData();
 }
 
 async function writeServerTables(
@@ -442,6 +478,7 @@ async function writeServerTables(
   await writeCart(cartWithOutbox(snapshot, remaining));
   await writeMembers(snapshot.members.map(({ id, name }) => ({ id, name })));
   await writeCatalog(catalogRows(snapshot));
+  await writePurchaseCounts(snapshot.purchaseCounts.map(({ item, count }) => ({ item, count })));
 }
 
 async function settleOutbox(
@@ -460,9 +497,17 @@ function cartWithOutbox(snapshot: Snapshot, outbox: readonly OutboxRow[]): Cart 
     snapshot.cart.map((entry) => [entry.item, { ...entry, contributors: [...entry.contributors] }]),
   );
   for (const row of outbox) {
-    cart = applyOp(cart, row.op).cart;
+    if (isCartOp(row.op)) {
+      cart = applyOp(cart, row.op).cart;
+    }
   }
   return cart;
+}
+
+const cartOpTypes = ['add', 'set_state', 'set_note', 'set_unit', 'remove', 'finish_trip'] as const;
+
+function isCartOp(op: SyncOp): op is CartOp {
+  return (cartOpTypes as readonly string[]).includes(op.type);
 }
 
 function catalogRows(snapshot: Snapshot): CatalogRow[] {
@@ -519,7 +564,8 @@ function parseSnapshot(raw: unknown): Snapshot {
     !Array.isArray(snapshot.cart) ||
     !Array.isArray(snapshot.members) ||
     !Array.isArray(catalog.categories) ||
-    !Array.isArray(catalog.items)
+    !Array.isArray(catalog.items) ||
+    !Array.isArray(snapshot.purchaseCounts)
   ) {
     throw new InvalidResponseError();
   }
@@ -531,7 +577,16 @@ function parseSnapshot(raw: unknown): Snapshot {
       categories: catalog.categories.map(parseCategory),
       items: catalog.items.map(parseItem),
     },
+    purchaseCounts: snapshot.purchaseCounts.map(parsePurchaseCount),
   };
+}
+
+function parsePurchaseCount(raw: unknown): SnapshotPurchaseCount {
+  const row = requireRecord(raw);
+  if (typeof row.item !== 'string' || !isInteger(row.count)) {
+    throw new InvalidResponseError();
+  }
+  return { item: row.item, count: row.count };
 }
 
 function parseEntry(raw: unknown): CartEntry {

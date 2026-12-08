@@ -1,10 +1,18 @@
-import { eq, isNull, or } from 'drizzle-orm';
+import { desc, eq, gt, isNull, or } from 'drizzle-orm';
 import type { CartState } from '../shared/ops';
 import type { CartEntry } from '../shared/reducer';
 import type { UnitId } from '../shared/units';
 import type { Transaction } from './_db';
 import { getDb } from './_db';
-import { cartEntry, cartEntryContributor, catalogItem, category, member, meta } from './_schema';
+import {
+  cartEntry,
+  cartEntryContributor,
+  catalogItem,
+  category,
+  member,
+  meta,
+  purchaseCount,
+} from './_schema';
 
 export interface SnapshotCategory {
   readonly slug: string;
@@ -28,6 +36,11 @@ export interface SnapshotMember {
   readonly name: string;
 }
 
+export interface SnapshotPurchaseCount {
+  readonly item: string;
+  readonly count: number;
+}
+
 export interface Snapshot {
   readonly cart: readonly CartEntry[];
   readonly members: readonly SnapshotMember[];
@@ -35,6 +48,7 @@ export interface Snapshot {
     readonly categories: readonly SnapshotCategory[];
     readonly items: readonly SnapshotItem[];
   };
+  readonly purchaseCounts: readonly SnapshotPurchaseCount[];
 }
 
 export interface FamilyState {
@@ -46,6 +60,10 @@ export interface FamilyState {
  * Reads the version and everything the phone cannot get from the bundled
  * catalog in one REPEATABLE READ transaction, so the returned version always
  * describes exactly the returned snapshot.
+ *
+ * The snapshot also carries the ranked `purchaseCounts` that feed the Add
+ * page's Frequent section; `finish_trip` writes them and bumps the version in
+ * the same transaction, so a count change always ships with a new version.
  *
  * Client merge contract: a bundled seeded item or Category that is absent from
  * the snapshot is pristine and must be shown with its seed values (a restored
@@ -70,11 +88,29 @@ export async function readSnapshot(): Promise<FamilyState> {
             categories: await readCategories(transaction),
             items: await readItems(transaction),
           },
+          purchaseCounts: await readPurchaseCounts(transaction),
         },
       };
     },
     { isolationLevel: 'repeatable read' },
   );
+}
+
+const purchaseCountLimit = 20;
+
+/**
+ * The Frequent section's items, already ranked for every phone: the most
+ * bought items first, ties broken by the most recent purchase. Only items the
+ * Family actually bought at least once travel.
+ */
+async function readPurchaseCounts(transaction: Transaction): Promise<SnapshotPurchaseCount[]> {
+  return transaction
+    .select({ item: catalogItem.slug, count: purchaseCount.count })
+    .from(purchaseCount)
+    .innerJoin(catalogItem, eq(purchaseCount.itemId, catalogItem.id))
+    .where(gt(purchaseCount.count, 0))
+    .orderBy(desc(purchaseCount.count), desc(purchaseCount.lastAt))
+    .limit(purchaseCountLimit);
 }
 
 async function readVersion(transaction: Transaction): Promise<number> {

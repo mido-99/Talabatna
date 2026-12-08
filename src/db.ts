@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { CartOp, CartState } from '../shared/ops';
+import type { CartState, SyncOp } from '../shared/ops';
 import type { Cart, CartEntry } from '../shared/reducer';
 import type { UnitId } from '../shared/units';
 
@@ -48,7 +48,7 @@ export interface OutboxRow {
   seq: number;
   opId: string;
   status: OutboxStatus;
-  op: CartOp;
+  op: SyncOp;
   queuedAt: number;
 }
 
@@ -65,6 +65,13 @@ export interface SettingRow {
   value: string | number;
 }
 
+export interface PurchaseCountRow {
+  item: string;
+  count: number;
+  /** Position in the server's ranking (count, then most recent), 0 first. */
+  rank: number;
+}
+
 export interface Session {
   readonly token: string;
   readonly memberId: string;
@@ -77,6 +84,7 @@ const db = new Dexie('talabatna') as Dexie & {
   catalogOverrides: EntityTable<CatalogRow, 'id', CatalogRow>;
   outbox: EntityTable<OutboxRow, 'seq'>;
   settings: EntityTable<SettingRow, 'key'>;
+  purchaseCounts: EntityTable<PurchaseCountRow, 'item'>;
 };
 
 db.version(1).stores({
@@ -87,7 +95,33 @@ db.version(1).stores({
   settings: 'key',
 });
 
+// Additive: version 1 keeps its rows, only the new frequent table is declared.
+db.version(2).stores({
+  purchaseCounts: 'item',
+});
+
 export { db };
+
+const localDataListeners = new Set<() => void>();
+
+/**
+ * Notifies mounted screens after a local write or snapshot replaced
+ * server-owned rows, so the Add page can re-read the Cart, the Catalog and the
+ * frequent counts.
+ */
+export function subscribeLocalData(listener: () => void): () => void {
+  localDataListeners.add(listener);
+  return () => {
+    localDataListeners.delete(listener);
+  };
+}
+
+/** Runs after a write transaction committed, never from inside one. */
+export function notifyLocalData(): void {
+  for (const listener of localDataListeners) {
+    listener();
+  }
+}
 
 export async function getSetting<K extends keyof Settings>(
   key: K,
@@ -144,6 +178,15 @@ export async function writeCart(cart: Cart): Promise<void> {
   }
 }
 
+export async function writePurchaseCounts(
+  rows: readonly Pick<PurchaseCountRow, 'item' | 'count'>[],
+): Promise<void> {
+  await db.purchaseCounts.clear();
+  if (rows.length > 0) {
+    await db.purchaseCounts.bulkPut(rows.map(({ item, count }, rank) => ({ item, count, rank })));
+  }
+}
+
 export async function writeMembers(members: readonly MemberRow[]): Promise<void> {
   await db.members.clear();
   await db.members.bulkPut([...members]);
@@ -157,7 +200,7 @@ export async function writeCatalog(rows: readonly CatalogRow[]): Promise<void> {
 export async function clearLocalData(): Promise<void> {
   await db.transaction(
     'rw',
-    [db.cart, db.members, db.catalogOverrides, db.outbox, db.settings],
+    [db.cart, db.members, db.catalogOverrides, db.outbox, db.settings, db.purchaseCounts],
     async () => {
       await Promise.all([
         db.cart.clear(),
@@ -165,9 +208,11 @@ export async function clearLocalData(): Promise<void> {
         db.catalogOverrides.clear(),
         db.outbox.clear(),
         db.settings.clear(),
+        db.purchaseCounts.clear(),
       ]);
     },
   );
+  notifyLocalData();
 }
 
 function entryFromRow(row: CartRow): CartEntry {

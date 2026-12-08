@@ -30,6 +30,7 @@ interface SyncResponse {
       readonly categories: readonly { readonly slug: string }[];
       readonly items: readonly { readonly slug: string }[];
     };
+    readonly purchaseCounts: readonly { readonly item: string; readonly count: number }[];
   } | null;
 }
 
@@ -261,6 +262,46 @@ suite('POST /api/sync', () => {
     );
     expect(batches.rows).toHaveLength(1);
     expect(batches.rows[0]?.payload).toEqual({ bought: 1, total: 2 });
+
+    expect((await syncBody(first.token, [], 0)).snapshot?.purchaseCounts).toEqual([
+      { item: 'tomato', count: 1 },
+    ]);
+  });
+
+  it('snapshot ranks frequent purchase counts', async () => {
+    await database.client.query(
+      `insert into "${testSchema}".purchase_counts (item_id, count, last_at)
+       select id, 2, now() - interval '1 hour' from "${testSchema}".catalog_item where slug = 'tomato'
+       union all
+       select id, 2, now() from "${testSchema}".catalog_item where slug = 'cucumber'
+       union all
+       select id, 0, now() from "${testSchema}".catalog_item where slug = 'onion'`,
+    );
+
+    const body = await syncBody(first.token, [], 0);
+
+    expect(body.snapshot).not.toBeNull();
+    expect(body.snapshot?.purchaseCounts).toEqual([
+      { item: 'cucumber', count: 2 },
+      { item: 'tomato', count: 2 },
+    ]);
+  });
+
+  it('snapshot caps frequent counts at twenty', async () => {
+    await database.client.query(
+      `with veg as (select id from "${testSchema}".category where slug = 'veg')
+       insert into "${testSchema}".catalog_item (slug, name, emoji, category_id, default_unit)
+       select 'bulk-' || n, 'صنف ' || n, '🧺', veg.id, 'count'
+       from generate_series(1, 21) n, veg`,
+    );
+    await database.client.query(
+      `insert into "${testSchema}".purchase_counts (item_id, count)
+       select id, 1 from "${testSchema}".catalog_item where slug like 'bulk-%'`,
+    );
+
+    const body = await syncBody(first.token, [], 0);
+
+    expect(body.snapshot?.purchaseCounts).toHaveLength(20);
   });
 
   it('poison ops are dropped and the rest of the batch applies', async () => {

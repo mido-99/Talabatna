@@ -24,8 +24,12 @@ function unitById(unit: UnitId): UnitDefinition {
   return definition;
 }
 
+export function stepsPerUnit(unit: UnitId): number {
+  return unitById(unit).stepsPerUnit;
+}
+
 export function maxSteps(unit: UnitId): number {
-  return maxQuantity * unitById(unit).stepsPerUnit;
+  return maxQuantity * stepsPerUnit(unit);
 }
 
 export function clampSteps(unit: UnitId, steps: number): number {

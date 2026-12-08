@@ -1,7 +1,15 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearLocalData, db, getSetting, readSession, saveSession, writeSetting } from './db';
-import { createSyncClient, submitOp } from './sync';
+import {
+  clearLocalData,
+  db,
+  getSetting,
+  readSession,
+  saveSession,
+  writePurchaseCounts,
+  writeSetting,
+} from './db';
+import { createSyncClient, submitCatalogAdd, submitOp } from './sync';
 
 const session = { token: 'tok-123', memberId: 'member-1', memberName: 'Mona' };
 
@@ -22,7 +30,10 @@ function requestBody(init: RequestInit | undefined): SyncRequest {
   return JSON.parse(String(init?.body)) as SyncRequest;
 }
 
-function snapshotWithTomato(qtySteps: number) {
+function snapshotWithTomato(
+  qtySteps: number,
+  purchaseCounts: readonly { readonly item: string; readonly count: number }[] = [],
+) {
   return {
     cart: [
       {
@@ -36,6 +47,7 @@ function snapshotWithTomato(qtySteps: number) {
     ],
     members: [{ id: session.memberId, name: session.memberName }],
     catalog: { categories: [], items: [] },
+    purchaseCounts,
   };
 }
 
@@ -137,6 +149,7 @@ describe('sync client', () => {
       deltaSteps: 1,
     });
     await writeSetting('theme', 'dark');
+    await writePurchaseCounts([{ item: 'rice', count: 3 }]);
 
     await client.syncNow();
     expect(client.getState().offline).toBe(true);
@@ -151,6 +164,7 @@ describe('sync client', () => {
     expect(await db.outbox.count()).toBe(0);
     expect(await db.members.count()).toBe(0);
     expect(await db.catalogOverrides.count()).toBe(0);
+    expect(await db.purchaseCounts.count()).toBe(0);
     expect(await db.settings.count()).toBe(0);
     expect(await readSession()).toBeNull();
   });
@@ -266,5 +280,67 @@ describe('sync client', () => {
     ).rejects.toThrow();
     expect(await db.cart.count()).toBe(0);
     expect(await db.outbox.count()).toBe(0);
+  });
+
+  it('replaces frequent purchase counts from the snapshot', async () => {
+    let counts = [{ item: 'rice', count: 4 }];
+    const fakeFetch: typeof fetch = async () =>
+      jsonResponse(200, {
+        apiVersion: 1,
+        version: 3,
+        ops: [],
+        snapshot: snapshotWithTomato(2, counts),
+      });
+    const client = createSyncClient({ fetch: fakeFetch });
+
+    await client.syncNow();
+    expect(await db.purchaseCounts.toArray()).toEqual([{ item: 'rice', count: 4, rank: 0 }]);
+
+    counts = [{ item: 'tomato', count: 2 }];
+    await client.syncNow();
+    expect(await db.purchaseCounts.toArray()).toEqual([{ item: 'tomato', count: 2, rank: 0 }]);
+  });
+
+  it('queues a catalog add without applying it to the cart', async () => {
+    await submitCatalogAdd({
+      type: 'catalog_add',
+      name: 'نوتيلا',
+      emoji: '🍫',
+      category: 'other',
+      unit: 'box',
+    });
+
+    const [row] = await db.outbox.toArray();
+    expect(row?.op).toMatchObject({
+      type: 'catalog_add',
+      name: 'نوتيلا',
+      actor: session.memberId,
+      v: 1,
+    });
+    expect(await db.cart.count()).toBe(0);
+  });
+
+  it('a pending catalog add does not break the cart merge', async () => {
+    const fakeFetch: typeof fetch = async () =>
+      jsonResponse(200, {
+        apiVersion: 1,
+        version: 2,
+        ops: [],
+        snapshot: snapshotWithTomato(1),
+      });
+    const client = createSyncClient({ fetch: fakeFetch });
+
+    await submitCatalogAdd({
+      type: 'catalog_add',
+      name: 'نوتيلا',
+      emoji: '🍫',
+      category: 'other',
+      unit: 'box',
+    });
+    await client.syncNow();
+
+    expect(client.getState().offline).toBe(false);
+    expect((await db.cart.get('tomato'))?.qtySteps).toBe(1);
+    expect(await db.outbox.count()).toBe(1);
   });
 });

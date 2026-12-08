@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { strings } from '../shared/strings';
 
 export type TabId = 'cart' | 'add';
@@ -6,6 +7,7 @@ interface TabsProps {
   readonly activeTab: TabId;
   readonly onSelectTab: (tab: TabId) => void;
   readonly onOpenSettings: () => void;
+  readonly children?: ReactNode;
 }
 
 const tabs: readonly { readonly id: TabId; readonly label: string }[] = [
@@ -13,7 +15,7 @@ const tabs: readonly { readonly id: TabId; readonly label: string }[] = [
   { id: 'add', label: strings.addTab },
 ];
 
-export function Tabs({ activeTab, onSelectTab, onOpenSettings }: TabsProps) {
+export function Tabs({ activeTab, onSelectTab, onOpenSettings, children }: TabsProps) {
   const activeLabel = tabs.find((tab) => tab.id === activeTab)?.label ?? strings.cartTab;
 
   return (
@@ -36,9 +38,13 @@ export function Tabs({ activeTab, onSelectTab, onOpenSettings }: TabsProps) {
           className="mt-3 h-2 rounded-full bg-[repeating-linear-gradient(135deg,#b3261e_0_8px,#e8a317_8px_16px)]"
         />
       </header>
-      {/* Tickets 07 (Cart) and 08 (Add) own the real tab bodies. */}
-      <main className="flex flex-1 items-center justify-center p-6 text-2xl font-bold">
-        {activeLabel}
+      {/* The pages own the tab body; the label is only a placeholder until then. */}
+      <main className="flex flex-1 flex-col">
+        {children ?? (
+          <div className="flex flex-1 items-center justify-center p-6 text-2xl font-bold">
+            {activeLabel}
+          </div>
+        )}
       </main>
       <nav
         aria-label={strings.appName}

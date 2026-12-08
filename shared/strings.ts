@@ -39,6 +39,18 @@ export const strings = {
   themeDark: 'غامق',
   errorGeneric: 'حصلت مشكلة، جرب تاني',
   errorOffline: 'مفيش اتصال بالإنترنت',
+  addSearch: 'دوّر على صنف',
+  addSearchPlaceholder: 'اكتب اسم الحاجة',
+  addFrequent: 'دايماً بنجيب',
+  addLess: 'أقل',
+  addMore: 'أكثر',
+  addAction: 'أضف',
+  addInCart: 'في السلة:',
+  addNoMatch: 'مفيش صنف بالاسم ده',
+  addNewItem: 'ضيفه كصنف جديد',
+  addCreated: 'تمت إضافة الصنف',
+  toastAdded: 'تم الإضافة',
+  toastShowCart: 'وريني السلة',
 } as const;
 
 const serverErrorCodes = [
