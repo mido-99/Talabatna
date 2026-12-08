@@ -248,6 +248,28 @@ suite('/api/sync catalog ops', () => {
     expect(item).toMatchObject({ name: 'طماطم بلدي', defaultUnit: 'bag' });
   });
 
+  it('a new item can arrive already in the Cart', async () => {
+    const response = await syncBody([{ ...catalogAdd('قشطة', '🥛', 'dairy-eggs'), qtySteps: 3 }]);
+    expect(response.ops[0]?.status).toBe('applied');
+
+    const snapshot = (await syncBody([])).snapshot as unknown as {
+      catalog: { items: readonly SnapshotItem[] };
+      cart: readonly { item: string; qtySteps: number; unit: string }[];
+    };
+    const created = snapshot.catalog.items.find((item) => item.name === 'قشطة');
+    expect(created).toBeDefined();
+    expect(snapshot.cart.find((entry) => entry.item === created?.slug)).toMatchObject({
+      qtySteps: 3,
+      unit: 'bag',
+    });
+  });
+
+  it('a new item with a bad quantity is dropped', async () => {
+    const response = await syncBody([{ ...catalogAdd('قشطة', '🥛', 'dairy-eggs'), qtySteps: 0 }]);
+    expect(response.ops[0]?.status).toBe('dropped');
+    expect((await currentItems()).some((item) => item.name === 'قشطة')).toBe(false);
+  });
+
   it('category ops create and edit categories', async () => {
     const added = await syncBody([categoryAdd('حلويات', '#ff8800')]);
     expect(added.ops[0]?.status).toBe('applied');

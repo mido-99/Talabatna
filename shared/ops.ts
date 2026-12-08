@@ -67,6 +67,8 @@ export interface CatalogAddOp extends BaseOp {
   readonly emoji: string;
   readonly category: CategoryId;
   readonly unit: UnitId;
+  /** When set, the new item is also added to the Cart with this many whole units. */
+  readonly qtySteps?: number;
 }
 
 export interface CatalogEditOp extends BaseOp {
