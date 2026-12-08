@@ -29,6 +29,7 @@ import {
 import { buildFamilyLink } from '../familyLink';
 import { submitCatalogOp } from '../sync';
 import { useLiveData } from '../useLiveData';
+import { NotificationSetting } from './NotificationSetting';
 import { CatalogManager } from './SettingsCatalog';
 import { ChoiceGroup, MembersList, SettingsRow, SettingsSection } from './SettingsRows';
 import { canLeaveFamily, canRemoveMember, cleanMemberName } from './settingsRules';
@@ -456,24 +457,7 @@ export function SettingsPage({
                 </p>
               )}
 
-              <SettingsRow
-                icon="🔔"
-                label={strings.settingsNotifications}
-                color={phoneColor}
-                hint={strings.settingsNotificationsLater}
-                control={
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={false}
-                    aria-label={strings.settingsNotifications}
-                    disabled
-                    className="relative h-12 w-20 shrink-0 rounded-full bg-[#1c2a5e]/20 opacity-60 dark:bg-white/20"
-                  >
-                    <span className="absolute top-2 start-2 h-8 w-8 rounded-full bg-white" />
-                  </button>
-                }
-              />
+              <NotificationSetting color={phoneColor} />
 
               <SettingsRow
                 icon="👤"

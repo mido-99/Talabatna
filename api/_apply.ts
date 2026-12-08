@@ -454,6 +454,10 @@ async function applyAdd(transaction: Transaction, memberId: string, op: AddOp): 
     .insert(cartEntryContributor)
     .values({ entryId: entry.id, memberId })
     .onConflictDoNothing();
+
+  if (op.deltaSteps > 0) {
+    await queueAddPush(transaction, memberId);
+  }
   return 'applied';
 }
 
@@ -599,7 +603,39 @@ async function queueTripPush(
     })
     .onConflictDoUpdate({
       target: [pushBatch.actorId, pushBatch.kind],
-      targetWhere: sql`sent_at is null`,
-      set: { payload: sql`excluded.payload`, dueAt: sql`excluded.due_at` },
+      targetWhere: sql`sent_at is null and claimed_at is null`,
+      // A second finish inside the pause sums into the same trip; a claimed
+      // batch no longer matches the open-batch index, so it is never edited.
+      set: {
+        payload: sql`jsonb_build_object(
+          'bought', coalesce((${pushBatch.payload}->>'bought')::int, 0)
+            + coalesce((excluded.payload->>'bought')::int, 0),
+          'total', coalesce((${pushBatch.payload}->>'total')::int, 0)
+            + coalesce((excluded.payload->>'total')::int, 0)
+        )`,
+        dueAt: sql`now() + interval '8 seconds'`,
+      },
+    });
+}
+
+async function queueAddPush(transaction: Transaction, memberId: string): Promise<void> {
+  await transaction
+    .insert(pushBatch)
+    .values({
+      kind: 'add',
+      actorId: memberId,
+      payload: { count: 1 },
+      dueAt: sql`now() + interval '8 seconds'`,
+    })
+    .onConflictDoUpdate({
+      target: [pushBatch.actorId, pushBatch.kind],
+      targetWhere: sql`sent_at is null and claimed_at is null`,
+      // Every applied add restarts the pause, so one batch covers a burst.
+      set: {
+        payload: sql`jsonb_build_object(
+          'count', coalesce((${pushBatch.payload}->>'count')::int, 0) + 1
+        )`,
+        dueAt: sql`now() + interval '8 seconds'`,
+      },
     });
 }

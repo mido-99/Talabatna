@@ -7,6 +7,7 @@ import { Row } from '../components/Row';
 import { Toast } from '../components/Toast';
 import { db, readCart, subscribeLocalData, type CatalogRow, type PurchaseCountRow } from '../db';
 import { frequentItems } from '../frequent';
+import { requestPushPermissionOnce } from '../push';
 import { createCatalogView, type CatalogView } from '../search';
 import { addUnit, initialSteps } from '../stepper';
 import { submitCatalogOp, submitOp } from '../sync';
@@ -87,6 +88,7 @@ export function AddPage({ onShowCart }: AddPageProps) {
         await submitOp({ type: 'add', item: item.slug, unit, deltaSteps: steps });
         toastId.current += 1;
         setToast({ id: toastId.current, message: strings.toastAdded, item: item.slug });
+        void requestPushPermissionOnce();
       } catch (caught) {
         setError(errorText(caught));
       }

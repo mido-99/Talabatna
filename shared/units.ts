@@ -65,6 +65,6 @@ function quantityText(stepsPerUnit: number, whole: number, remainder: number): s
   return wholeText;
 }
 
-function toArabicDigits(value: number): string {
+export function toArabicDigits(value: number): string {
   return String(value).replace(/[0-9]/g, (digit) => strings.arabicDigits[Number(digit)]);
 }

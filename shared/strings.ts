@@ -104,7 +104,8 @@ export const strings = {
   settingsSave: 'احفظ',
   settingsCancel: 'إلغاء',
   settingsNotifications: 'الإشعارات',
-  settingsNotificationsLater: 'الإشعارات هتشتغل في تحديث جاي',
+  settingsNotificationsBlocked: 'الإشعارات مقفولة من إعدادات المتصفح',
+  settingsNotificationsUnsupported: 'المتصفح ده مبيدعمش الإشعارات',
   settingsName: 'اسمك',
   settingsNameHint: 'الاسم ده بيظهر لباقي العيلة',
   settingsNameInvalid: 'اكتب اسم من حرف لحد ٤٠ حرف',
@@ -163,6 +164,11 @@ export const strings = {
   settingsColorTeal: 'تركواز',
   settingsColorPurple: 'بنفسجي',
   settingsColorIndigo: 'نيلي',
+  // Push notifications (ticket 11)
+  pushAddOne: '{name}: صنف جديد',
+  pushAddTwo: '{name}: صنفين جداد',
+  pushAddMany: '{name}: {count} أصناف جديدة',
+  pushTripBody: '{name}: تم شراء {bought} من {total}',
 } as const;
 
 const serverErrorCodes = [

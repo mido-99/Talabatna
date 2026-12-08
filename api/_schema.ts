@@ -186,7 +186,7 @@ export const pushBatch = talabatna.table(
   (table) => [
     uniqueIndex('push_batch_one_open')
       .on(table.actorId, table.kind)
-      .where(sql`${table.sentAt} is null`),
+      .where(sql`${table.sentAt} is null and ${table.claimedAt} is null`),
   ],
 );
 

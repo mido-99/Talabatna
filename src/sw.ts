@@ -6,6 +6,7 @@ import {
   precacheAndRoute,
 } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { parsePushNotification, type PushNotification } from '../shared/notifications';
 
 declare let self: ServiceWorkerGlobalScope;
 
@@ -32,12 +33,64 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Ticket 11 fills these two in; they are inert now so the worker is already
-// push-ready when the subscription code lands.
-self.addEventListener('push', () => {
-  // Ticket 11 shows the notification for a submitted push payload.
+self.addEventListener('push', (event) => {
+  const notification = readPushNotification(event);
+  if (notification === null) {
+    return;
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(notification.title, {
+      body: notification.body,
+      lang: 'ar',
+      dir: 'rtl',
+      data: { url: notification.url },
+    }),
+  );
 });
 
-self.addEventListener('notificationclick', () => {
-  // Ticket 11 focuses the app when a notification is tapped.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(openOrFocus(notificationUrl(event.notification)));
 });
+
+function readPushNotification(event: PushEvent): PushNotification | null {
+  if (event.data === null) {
+    return null;
+  }
+
+  try {
+    const raw: unknown = event.data.json();
+    return parsePushNotification(raw);
+  } catch {
+    return null;
+  }
+}
+
+function notificationUrl(notification: Notification): string {
+  const data: unknown = notification.data;
+  if (data !== null && typeof data === 'object' && 'url' in data) {
+    const url = (data as { readonly url?: unknown }).url;
+    if (typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')) {
+      return url;
+    }
+  }
+  return '/';
+}
+
+async function openOrFocus(target: string): Promise<void> {
+  const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const client of clients) {
+    if (!isWindowClient(client)) {
+      continue;
+    }
+    await client.navigate(target).catch(() => null);
+    await client.focus();
+    return;
+  }
+  await self.clients.openWindow(target);
+}
+
+function isWindowClient(client: Client): client is WindowClient {
+  return 'navigate' in client && 'focus' in client;
+}
