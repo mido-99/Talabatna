@@ -137,6 +137,37 @@ describe('sync client', () => {
     expect(await getSetting('version')).toBe(9);
   });
 
+  it('a dropped ack with an unchanged version reverts the optimistic cart row', async () => {
+    let sentSince: number | undefined;
+    const fakeFetch: typeof fetch = async (_input, init) => {
+      const request = requestBody(init);
+      sentSince = request.since;
+      return jsonResponse(200, {
+        apiVersion: 1,
+        version: 4,
+        ops: request.ops.map((op) => ({ op_id: op.op_id, status: 'dropped' })),
+        snapshot: {
+          cart: [],
+          members: [],
+          catalog: { categories: [], items: [] },
+          purchaseCounts: [],
+        },
+      });
+    };
+    await writeSetting('version', 4);
+    const client = createSyncClient({ fetch: fakeFetch });
+
+    await submitOp({ type: 'add', item: 'ghost', unit: 'kilo', deltaSteps: 1 });
+    expect((await db.cart.get('ghost'))?.qtySteps).toBe(1);
+
+    await client.syncNow();
+
+    expect(sentSince).toBe(4);
+    expect(await db.cart.count()).toBe(0);
+    expect(await db.outbox.count()).toBe(0);
+    expect(await getSetting('version')).toBe(4);
+  });
+
   it('only 401 clears local data', async () => {
     let status = 500;
     const fakeFetch: typeof fetch = async () => jsonResponse(status, { error: 'internal_error' });

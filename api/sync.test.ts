@@ -385,6 +385,18 @@ suite('POST /api/sync', () => {
     expect(quiet.version).toBe(changed.version);
   });
 
+  it('a dropped-only batch returns the snapshot at an unchanged version', async () => {
+    const before = await currentVersion(first.token);
+    const op = addOp(first, 'missing-item', 1);
+
+    const body = await syncBody(first.token, [op], before);
+
+    expect(body.ops).toEqual([{ op_id: op.op_id, status: 'dropped' }]);
+    expect(body.version).toBe(before);
+    expect(body.snapshot).not.toBeNull();
+    expect(body.snapshot?.cart).toEqual([]);
+  });
+
   it('a NUL note is dropped and the rest of the batch applies', async () => {
     await syncBody(first.token, [addOp(first, 'tomato', 1)]);
 

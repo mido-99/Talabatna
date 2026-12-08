@@ -124,11 +124,16 @@ export async function POST(request: Request): Promise<Response> {
 
     const acks = await applyBatch(session.member.id, ops);
     const state = await readSnapshot();
+    // A dropped op changes no server state, so the version can still equal
+    // `since`. The snapshot goes back anyway: the phone wrote an optimistic
+    // local row for that op, the ack removes it from the outbox, and no later
+    // version change would ever replace the row with server state.
+    const hasDroppedAck = acks.some((ack) => ack.status === 'dropped');
     const response = json(200, {
       apiVersion: opsVersion,
       version: state.version,
       ops: acks,
-      snapshot: since === state.version ? null : state.snapshot,
+      snapshot: since === state.version && !hasDroppedAck ? null : state.snapshot,
     });
     response.headers.set('cache-control', 'no-store');
     return response;
