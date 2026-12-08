@@ -20,4 +20,4 @@ The specs talk to a test server (`e2e/server.ts`) that serves the built `dist/` 
 
 ## Deploy
 
-Deployed on Vercel (the `fra1` region is pinned in `vercel.json`) with a Render Postgres. Set `DATABASE_URL` and `SETUP_KEY` in the project environment.
+Deployed on Vercel (the `fra1` region is pinned in `vercel.json`) with a Render Postgres. Set `DATABASE_URL`, `SETUP_KEY`, `FLUSH_SECRET` and the `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` keys in the project environment (generate the VAPID pair with `web-push generate-vapid-keys`). Push batches are sent by a cron job that calls `POST /api/flush` every minute with the secret in the `x-flush-secret` header.
