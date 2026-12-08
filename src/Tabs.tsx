@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { strings } from '../shared/strings';
+import { diamondBandClass } from './band';
 
 export type TabId = 'cart' | 'add';
 
@@ -33,10 +34,7 @@ export function Tabs({ activeTab, onSelectTab, onOpenSettings, children }: TabsP
           </button>
         </div>
         <h1 className="mt-1 text-3xl font-black">{activeLabel}</h1>
-        <div
-          aria-hidden="true"
-          className="mt-3 h-2 rounded-full bg-[repeating-linear-gradient(135deg,#b3261e_0_8px,#e8a317_8px_16px)]"
-        />
+        <div aria-hidden="true" className={`mt-3 h-2 rounded-full ${diamondBandClass}`} />
       </header>
       {/* The pages own the tab body; the label is only a placeholder until then. */}
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">

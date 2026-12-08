@@ -9,7 +9,7 @@ import { db, readCart, subscribeLocalData, type CatalogRow, type PurchaseCountRo
 import { frequentItems } from '../frequent';
 import { createCatalogView, type CatalogView } from '../search';
 import { addUnit, initialSteps } from '../stepper';
-import { submitCatalogAdd, submitOp } from '../sync';
+import { submitCatalogOp, submitOp } from '../sync';
 
 const defaultColor = '#1c2a5e';
 const newItemEmoji = '🛒';
@@ -110,7 +110,7 @@ export function AddPage({ onShowCart }: AddPageProps) {
     creating.current = true;
     setError(null);
     try {
-      await submitCatalogAdd({
+      await submitCatalogOp({
         type: 'catalog_add',
         name,
         emoji: newItemEmoji,

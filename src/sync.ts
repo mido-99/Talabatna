@@ -3,6 +3,12 @@ import type {
   CartOp,
   CartState,
   CatalogAddOp,
+  CatalogEditOp,
+  CatalogHideOp,
+  CatalogOp,
+  CatalogRestoreOp,
+  CategoryAddOp,
+  CategoryEditOp,
   FinishTripOp,
   MemberId,
   OpStatus,
@@ -118,6 +124,7 @@ export interface SyncClient {
   readonly syncNow: () => Promise<void>;
   readonly poll: () => Promise<void>;
   readonly start: (options?: StartOptions) => () => void;
+  readonly signOut: () => Promise<void>;
 }
 
 type EnvelopeKeys = 'v' | 'op_id' | 'actor';
@@ -168,21 +175,32 @@ export async function submitOp(draft: OpDraft): Promise<void> {
 }
 
 /** A Catalog op draft without the fields the sync client owns. */
-export async function submitCatalogAdd(draft: Omit<CatalogAddOp, EnvelopeKeys>): Promise<void> {
+export type CatalogOpDraft =
+  | Omit<CatalogAddOp, EnvelopeKeys>
+  | Omit<CatalogEditOp, EnvelopeKeys>
+  | Omit<CatalogHideOp, EnvelopeKeys>
+  | Omit<CatalogRestoreOp, EnvelopeKeys>
+  | Omit<CategoryAddOp, EnvelopeKeys>
+  | Omit<CategoryEditOp, EnvelopeKeys>;
+
+/**
+ * Queues one Catalog op.
+ * The server owns the resulting rows (it assigns new slugs and bumps the version), so nothing is written locally.
+ * The change appears when the next snapshot merges.
+ */
+export async function submitCatalogOp(draft: CatalogOpDraft): Promise<void> {
   const session = await readSession();
   if (session === null) {
     throw new Error('cannot queue an op without a session');
   }
 
-  const op: CatalogAddOp = {
-    ...draft,
+  const envelope: Pick<CatalogOp, EnvelopeKeys> = {
     v: opsVersion,
     op_id: crypto.randomUUID(),
     actor: session.memberId,
   };
+  const op: CatalogOp = { ...draft, ...envelope };
 
-  // The server assigns the custom item's slug in the snapshot, so there is no
-  // local row to write optimistically; the item appears when the snapshot lands.
   await db.transaction('rw', [db.outbox, db.settings], async () => {
     if ((await getSetting('token')) === undefined) {
       return;
@@ -423,7 +441,7 @@ export function createSyncClient(options: SyncClientOptions = {}): SyncClient {
     };
   }
 
-  return { getState: () => state, subscribe, syncNow, poll, start };
+  return { getState: () => state, subscribe, syncNow, poll, start, signOut };
 }
 
 async function markSentInflight(rows: readonly OutboxRow[]): Promise<void> {

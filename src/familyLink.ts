@@ -15,7 +15,12 @@ export function removeFamilyLinkFromUrl(): void {
 }
 
 export function buildFamilyLink(secret: string): string {
-  const url = new URL(window.location.href);
+  return composeFamilyLink(window.location.href, secret);
+}
+
+/** Builds the invite URL from any page URL, so the rule stays pure and testable. */
+export function composeFamilyLink(href: string, secret: string): string {
+  const url = new URL(href);
   url.search = '';
   url.hash = '';
   url.searchParams.set(linkParam, secret);

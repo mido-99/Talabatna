@@ -9,7 +9,7 @@ import {
   writePurchaseCounts,
   writeSetting,
 } from './db';
-import { createSyncClient, submitCatalogAdd, submitOp } from './sync';
+import { createSyncClient, submitCatalogOp, submitOp } from './sync';
 
 const session = { token: 'tok-123', memberId: 'member-1', memberName: 'Mona' };
 
@@ -302,7 +302,7 @@ describe('sync client', () => {
   });
 
   it('queues a catalog add without applying it to the cart', async () => {
-    await submitCatalogAdd({
+    await submitCatalogOp({
       type: 'catalog_add',
       name: 'نوتيلا',
       emoji: '🍫',
@@ -330,7 +330,7 @@ describe('sync client', () => {
       });
     const client = createSyncClient({ fetch: fakeFetch });
 
-    await submitCatalogAdd({
+    await submitCatalogOp({
       type: 'catalog_add',
       name: 'نوتيلا',
       emoji: '🍫',

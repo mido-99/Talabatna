@@ -16,7 +16,7 @@ export function OfflineBadge({ client }: OfflineBadgeProps) {
   return (
     <p
       role="status"
-      className="fixed inset-x-4 top-3 z-30 rounded-full bg-[#b3261e] px-4 py-2 text-center text-sm font-bold text-[#f7f1e3] shadow-lg"
+      className="pointer-events-none fixed inset-x-4 top-3 z-30 rounded-full bg-[#b3261e] px-4 py-2 text-center text-sm font-bold text-[#f7f1e3] shadow-lg"
     >
       {strings.offline}
     </p>

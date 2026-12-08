@@ -7,6 +7,7 @@ import { readableInk } from '../ink';
 import { contributorNames } from '../members';
 import type { CartLine } from '../sort';
 import { submitOp } from '../sync';
+import { trapTab } from './focusTrap';
 
 const maxNoteLength = 200;
 
@@ -14,10 +15,6 @@ const seenAtFormatter = new Intl.DateTimeFormat('ar-EG', {
   dateStyle: 'short',
   timeStyle: 'short',
 });
-
-const focusableSelector =
-  'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), ' +
-  'select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 interface DetailSheetProps {
   readonly line: CartLine;
@@ -294,27 +291,6 @@ export function DetailSheet({ line, members, addedAt, onClose }: DetailSheetProp
       </div>
     </div>
   );
-}
-
-function trapTab(event: KeyboardEvent, dialog: HTMLElement): void {
-  const items = [...dialog.querySelectorAll<HTMLElement>(focusableSelector)];
-  const first = items[0];
-  const last = items.at(-1);
-  if (first === undefined || last === undefined) {
-    return;
-  }
-  const active = document.activeElement;
-  const outside = !(active instanceof HTMLElement) || !items.includes(active);
-
-  if (event.shiftKey) {
-    if (outside || active === first) {
-      event.preventDefault();
-      last.focus();
-    }
-  } else if (outside || active === last) {
-    event.preventDefault();
-    first.focus();
-  }
 }
 
 interface StateButtonProps {

@@ -2,10 +2,9 @@ import { and, eq } from 'drizzle-orm';
 import { generateSecret, hashSecret } from './_crypto';
 import { getDb } from './_db';
 import { errorResponse, HttpError, json, readJson, requiredString } from './_http';
+import { readMemberName } from './_name';
 import { family, familyLink, member } from './_schema';
 import { bumpVersion } from './_version';
-
-const maxNameLength = 40;
 
 interface JoinInput {
   readonly name: string;
@@ -13,11 +12,7 @@ interface JoinInput {
 }
 
 function readJoinInput(body: Record<string, unknown>): JoinInput {
-  const name = requiredString(body, 'name');
-  if (name.length > maxNameLength) {
-    throw new HttpError(400, 'invalid_name');
-  }
-  return { name, link: requiredString(body, 'link') };
+  return { name: readMemberName(body), link: requiredString(body, 'link') };
 }
 
 async function joinFamily(

@@ -55,6 +55,7 @@ export function buildCatalogView(
 
   for (const row of rows) {
     if (row.kind === 'category') {
+      // No Category hiding: no op sets category.hidden and createCatalogView ignores it (ticket 09 decision).
       categories.set(row.slug, {
         slug: row.slug,
         name: row.name,
