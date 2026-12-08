@@ -281,3 +281,9 @@ function rowFromEntry(entry: ClientCartEntry): CartRow {
     addedAt: entry.addedAt,
   };
 }
+
+/** Deletes this phone's whole local database; the next start begins empty. */
+export async function deleteLocalDatabase(): Promise<void> {
+  db.close();
+  await Dexie.delete('talabatna');
+}
