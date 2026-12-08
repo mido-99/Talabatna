@@ -4,6 +4,7 @@ import { generateSecret, hashSecret } from './_crypto';
 import { getDb } from './_db';
 import { errorResponse, json } from './_http';
 import { family, familyLink } from './_schema';
+import { bumpVersion } from './_version';
 
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -21,6 +22,8 @@ export async function POST(request: Request): Promise<Response> {
       await transaction
         .insert(familyLink)
         .values({ familyId: session.family.id, secretHash: hashSecret(link) });
+
+      await bumpVersion(transaction);
     });
 
     return json(200, { link });

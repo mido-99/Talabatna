@@ -2,6 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { getDb } from './_db';
 import { HttpError } from './_http';
 import { member, pushSubscription } from './_schema';
+import { bumpVersion } from './_version';
 
 /**
  * Revokes one active Member and its push subscriptions in one transaction.
@@ -25,5 +26,6 @@ export async function revokeMember(familyId: number, memberId: string): Promise<
 
     await transaction.update(member).set({ revokedAt: new Date() }).where(eq(member.id, memberId));
     await transaction.delete(pushSubscription).where(eq(pushSubscription.memberId, memberId));
+    await bumpVersion(transaction);
   });
 }

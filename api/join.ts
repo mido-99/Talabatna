@@ -3,6 +3,7 @@ import { generateSecret, hashSecret } from './_crypto';
 import { getDb } from './_db';
 import { errorResponse, HttpError, json, readJson, requiredString } from './_http';
 import { family, familyLink, member } from './_schema';
+import { bumpVersion } from './_version';
 
 const maxNameLength = 40;
 
@@ -48,6 +49,7 @@ async function joinFamily(
       })
       .returning({ id: member.id, name: member.name, familyId: member.familyId });
 
+    await bumpVersion(transaction);
     return created;
   });
 }

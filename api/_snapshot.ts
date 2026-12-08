@@ -1,0 +1,186 @@
+import { eq, isNull, or } from 'drizzle-orm';
+import type { CartState } from '../shared/ops';
+import type { CartEntry } from '../shared/reducer';
+import type { UnitId } from '../shared/units';
+import type { Transaction } from './_db';
+import { getDb } from './_db';
+import { cartEntry, cartEntryContributor, catalogItem, category, member, meta } from './_schema';
+
+export interface SnapshotCategory {
+  readonly slug: string;
+  readonly name: string;
+  readonly color: string;
+  readonly sortOrder: number;
+  readonly hidden: boolean;
+}
+
+export interface SnapshotItem {
+  readonly slug: string;
+  readonly name: string;
+  readonly emoji: string;
+  readonly categorySlug: string;
+  readonly defaultUnit: UnitId;
+  readonly hidden: boolean;
+}
+
+export interface SnapshotMember {
+  readonly id: string;
+  readonly name: string;
+}
+
+export interface Snapshot {
+  readonly cart: readonly CartEntry[];
+  readonly members: readonly SnapshotMember[];
+  readonly catalog: {
+    readonly categories: readonly SnapshotCategory[];
+    readonly items: readonly SnapshotItem[];
+  };
+}
+
+export interface FamilyState {
+  readonly version: number;
+  readonly snapshot: Snapshot;
+}
+
+/**
+ * Reads the version and everything the phone cannot get from the bundled
+ * catalog in one REPEATABLE READ transaction, so the returned version always
+ * describes exactly the returned snapshot.
+ */
+export async function readSnapshot(): Promise<FamilyState> {
+  return getDb().transaction(
+    async (transaction) => {
+      const version = await readVersion(transaction);
+      const cart = groupContributors(
+        await readEntries(transaction),
+        await readContributors(transaction),
+      );
+
+      return {
+        version,
+        snapshot: {
+          cart,
+          members: await readMembers(transaction),
+          catalog: {
+            categories: await readCategories(transaction),
+            items: await readItems(transaction),
+          },
+        },
+      };
+    },
+    { isolationLevel: 'repeatable read' },
+  );
+}
+
+async function readVersion(transaction: Transaction): Promise<number> {
+  const [row] = await transaction
+    .select({ version: meta.version })
+    .from(meta)
+    .where(eq(meta.id, 1))
+    .limit(1);
+  return row?.version ?? 0;
+}
+
+interface EntryRow {
+  readonly entryId: string;
+  readonly item: string;
+  readonly qtySteps: number;
+  readonly unit: string;
+  readonly note: string;
+  readonly state: string;
+}
+
+interface ContributorRow {
+  readonly entryId: string;
+  readonly memberId: string;
+}
+
+async function readEntries(transaction: Transaction): Promise<EntryRow[]> {
+  return transaction
+    .select({
+      entryId: cartEntry.id,
+      item: catalogItem.slug,
+      qtySteps: cartEntry.qtySteps,
+      unit: cartEntry.unit,
+      note: cartEntry.note,
+      state: cartEntry.state,
+    })
+    .from(cartEntry)
+    .innerJoin(catalogItem, eq(cartEntry.itemId, catalogItem.id))
+    .orderBy(cartEntry.createdAt);
+}
+
+async function readContributors(transaction: Transaction): Promise<ContributorRow[]> {
+  return transaction
+    .select({
+      entryId: cartEntryContributor.entryId,
+      memberId: cartEntryContributor.memberId,
+    })
+    .from(cartEntryContributor)
+    .innerJoin(member, eq(cartEntryContributor.memberId, member.id))
+    .where(isNull(member.revokedAt))
+    .orderBy(cartEntryContributor.firstAddedAt);
+}
+
+async function readMembers(transaction: Transaction): Promise<SnapshotMember[]> {
+  return transaction
+    .select({ id: member.id, name: member.name })
+    .from(member)
+    .where(isNull(member.revokedAt))
+    .orderBy(member.createdAt);
+}
+
+async function readCategories(transaction: Transaction): Promise<SnapshotCategory[]> {
+  return transaction
+    .select({
+      slug: category.slug,
+      name: category.name,
+      color: category.color,
+      sortOrder: category.sortOrder,
+      hidden: category.hidden,
+    })
+    .from(category)
+    .where(or(eq(category.seeded, false), eq(category.hidden, true)))
+    .orderBy(category.sortOrder, category.slug);
+}
+
+async function readItems(transaction: Transaction): Promise<SnapshotItem[]> {
+  const items = await transaction
+    .select({
+      slug: catalogItem.slug,
+      name: catalogItem.name,
+      emoji: catalogItem.emoji,
+      categorySlug: category.slug,
+      defaultUnit: catalogItem.defaultUnit,
+      hidden: catalogItem.hidden,
+    })
+    .from(catalogItem)
+    .innerJoin(category, eq(catalogItem.categoryId, category.id))
+    .where(or(eq(catalogItem.seeded, false), eq(catalogItem.hidden, true)))
+    .orderBy(catalogItem.slug);
+  return items.map((item) => ({ ...item, defaultUnit: item.defaultUnit as UnitId }));
+}
+
+function groupContributors(
+  entries: readonly EntryRow[],
+  contributors: readonly ContributorRow[],
+): CartEntry[] {
+  const byEntry = new Map<string, string[]>();
+  for (const contributor of contributors) {
+    const list = byEntry.get(contributor.entryId);
+    if (list === undefined) {
+      byEntry.set(contributor.entryId, [contributor.memberId]);
+    } else {
+      list.push(contributor.memberId);
+    }
+  }
+
+  return entries.map((entry) => ({
+    item: entry.item,
+    qtySteps: entry.qtySteps,
+    unit: entry.unit as UnitId,
+    note: entry.note,
+    state: entry.state as CartState,
+    contributors: byEntry.get(entry.entryId) ?? [],
+  }));
+}
