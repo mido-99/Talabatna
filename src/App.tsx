@@ -12,6 +12,8 @@ import { getSetting, readSession, type Session, type Theme } from './db';
 import { setHighlightItem } from './highlight';
 import { AddPage } from './pages/Add';
 import { CartPage } from './pages/Cart';
+import { applyAppUpdate, type Pwa } from './pwa';
+import { PwaPrompts } from './PwaPrompts';
 
 const themeChoices: readonly { readonly id: Theme; readonly label: string }[] = [
   { id: 'system', label: strings.themeSystem },
@@ -19,7 +21,7 @@ const themeChoices: readonly { readonly id: Theme; readonly label: string }[] = 
   { id: 'dark', label: strings.themeDark },
 ];
 
-export function App() {
+export function App({ pwa }: { readonly pwa: Pwa }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [joinLink] = useState<string | null>(readFamilyLinkFromUrl);
   const [activeTab, setActiveTab] = useState<TabId>('cart');
@@ -101,7 +103,10 @@ export function App() {
   return (
     <div className="relative">
       <OfflineBadge client={client} />
-      {syncState.updateRequired ? <UpdatePrompt /> : null}
+      <PwaPrompts pwa={pwa} />
+      {syncState.updateRequired ? (
+        <UpdatePrompt onUpdate={() => applyAppUpdate(pwa, () => window.location.reload())} />
+      ) : null}
       <Tabs
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -133,7 +138,7 @@ export function App() {
   );
 }
 
-function UpdatePrompt() {
+function UpdatePrompt({ onUpdate }: { readonly onUpdate: () => void }) {
   return (
     <div
       role="alert"
@@ -142,7 +147,7 @@ function UpdatePrompt() {
       <p className="text-base font-bold">{strings.updateRequired}</p>
       <button
         type="button"
-        onClick={() => window.location.reload()}
+        onClick={onUpdate}
         className="mt-2 w-full rounded-xl bg-[#1c2a5e] px-4 py-2 font-bold text-[#f7f1e3]"
       >
         {strings.updateNow}

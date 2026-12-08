@@ -88,6 +88,14 @@ export const strings = {
   detailNoContributors: 'مش معروف',
   shareHeader: 'طلبات السلة',
   detailSeenAt: 'ظهرت عندك',
+  // PWA prompts (ticket 10)
+  pwaUpdateTitle: 'فيه تحديث جديد للتطبيق',
+  pwaUpdateBody: 'حدّث وطلبات السلة هتفضل زي ما هي.',
+  pwaUpdateAction: 'حدّث دلوقتي',
+  pwaInstallTitle: 'ثبّت طلباتنا على الشاشة',
+  pwaInstallBody: 'افتحها بضغطة من غير ما تدوّر على المتصفح.',
+  pwaInstallAction: 'ثبّت',
+  pwaInstallLater: 'مش دلوقتي',
 } as const;
 
 const serverErrorCodes = [
