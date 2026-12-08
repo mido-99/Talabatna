@@ -11,6 +11,7 @@ import { readFamilyLinkFromUrl, removeFamilyLinkFromUrl } from './familyLink';
 import { getSetting, readSession, type Session, type Theme } from './db';
 import { setHighlightItem } from './highlight';
 import { AddPage } from './pages/Add';
+import { CartPage } from './pages/Cart';
 
 const themeChoices: readonly { readonly id: Theme; readonly label: string }[] = [
   { id: 'system', label: strings.themeSystem },
@@ -109,14 +110,16 @@ export function App() {
           setSettingsOpen(true);
         }}
       >
-        {activeTab === 'add' ? (
+        {activeTab === 'cart' ? (
+          <CartPage onGoToAdd={() => setActiveTab('add')} />
+        ) : (
           <AddPage
             onShowCart={(item) => {
               setHighlightItem(item);
               setActiveTab('cart');
             }}
           />
-        ) : null}
+        )}
       </Tabs>
       {settingsOpen ? (
         <SettingsPanel

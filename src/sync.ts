@@ -25,6 +25,7 @@ import {
   notifyLocalData,
   readCart,
   readSession,
+  recordCartTimes,
   writeCart,
   writeCatalog,
   writeMembers,
@@ -152,13 +153,15 @@ export async function submitOp(draft: OpDraft): Promise<void> {
   }
 
   const op = withEnvelope(draft, session.memberId);
-  await db.transaction('rw', [db.cart, db.outbox, db.settings], async () => {
+  await db.transaction('rw', [db.cart, db.outbox, db.settings, db.cartTimes], async () => {
     // A 401 may have cleared this phone while the tap was queued; write nothing.
     if ((await getSetting('token')) === undefined) {
       return;
     }
-    const applied = applyOp(await readCart(), op);
+    const current = await readCart();
+    const applied = applyOp(current, op);
     await writeCart(applied.cart);
+    await recordCartTimes(current, applied.cart);
     await db.outbox.add({ opId: op.op_id, status: 'pending', op, queuedAt: Date.now() });
   });
   notifyLocalData();
@@ -452,7 +455,15 @@ async function mergeResponse(body: SyncResponse, sentToken: string): Promise<voi
 
   await db.transaction(
     'rw',
-    [db.cart, db.members, db.catalogOverrides, db.outbox, db.settings, db.purchaseCounts],
+    [
+      db.cart,
+      db.members,
+      db.catalogOverrides,
+      db.outbox,
+      db.settings,
+      db.purchaseCounts,
+      db.cartTimes,
+    ],
     async () => {
       if ((await getSetting('token')) !== sentToken) {
         return;
@@ -475,7 +486,10 @@ async function writeServerTables(
   snapshot: Snapshot,
   remaining: readonly OutboxRow[],
 ): Promise<void> {
-  await writeCart(cartWithOutbox(snapshot, remaining));
+  const previous = await readCart();
+  const next = cartWithOutbox(snapshot, remaining);
+  await writeCart(next);
+  await recordCartTimes(previous, next);
   await writeMembers(snapshot.members.map(({ id, name }) => ({ id, name })));
   await writeCatalog(catalogRows(snapshot));
   await writePurchaseCounts(snapshot.purchaseCounts.map(({ item, count }) => ({ item, count })));

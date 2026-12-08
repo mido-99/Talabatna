@@ -6,3 +6,23 @@
 @theme {
   --font-sans: 'Cairo Variable', ui-sans-serif, system-ui, sans-serif;
 }
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid #b3261e;
+    outline-offset: 2px;
+  }
+
+  [data-theme='dark'] :focus-visible {
+    outline-color: #e8a317;
+  }
+
+  ::selection {
+    background: #e8a317;
+    color: #1c2a5e;
+  }
+
+  body {
+    caret-color: #b3261e;
+  }
+}

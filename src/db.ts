@@ -5,6 +5,10 @@ import type { UnitId } from '../shared/units';
 
 export type Theme = 'system' | 'light' | 'dark';
 
+export type SwipeMapping = 'default' | 'flipped';
+
+export type CartSort = 'category' | 'lastAdded' | 'firstAdded' | 'az';
+
 export interface CartRow {
   item: string;
   qtySteps: number;
@@ -58,6 +62,8 @@ export interface Settings {
   memberName: string;
   theme: Theme;
   version: number;
+  swipeMapping: SwipeMapping;
+  cartSort: CartSort;
 }
 
 export interface SettingRow {
@@ -70,6 +76,15 @@ export interface PurchaseCountRow {
   count: number;
   /** Position in the server's ranking (count, then most recent), 0 first. */
   rank: number;
+}
+
+/**
+ * When this phone first saw a Cart entry. The server snapshot carries no
+ * entry timestamp, so the added-at sorts can only be phone-relative.
+ */
+export interface CartTimeRow {
+  item: string;
+  addedAt: number;
 }
 
 export interface Session {
@@ -85,6 +100,7 @@ const db = new Dexie('talabatna') as Dexie & {
   outbox: EntityTable<OutboxRow, 'seq'>;
   settings: EntityTable<SettingRow, 'key'>;
   purchaseCounts: EntityTable<PurchaseCountRow, 'item'>;
+  cartTimes: EntityTable<CartTimeRow, 'item'>;
 };
 
 db.version(1).stores({
@@ -98,6 +114,10 @@ db.version(1).stores({
 // Additive: version 1 keeps its rows, only the new frequent table is declared.
 db.version(2).stores({
   purchaseCounts: 'item',
+});
+
+db.version(3).stores({
+  cartTimes: 'item',
 });
 
 export { db };
@@ -187,6 +207,28 @@ export async function writePurchaseCounts(
   }
 }
 
+export async function readCartTimes(): Promise<ReadonlyMap<string, number>> {
+  const rows = await db.cartTimes.toArray();
+  return new Map(rows.map((row) => [row.item, row.addedAt]));
+}
+
+export async function recordCartTimes(previous: Cart, next: Cart): Promise<void> {
+  const now = Date.now();
+  const fresh = [...next.keys()]
+    .filter((item) => !previous.has(item))
+    .map((item, index) => ({ item, addedAt: now + index }));
+  if (fresh.length > 0) {
+    await db.cartTimes.bulkPut(fresh);
+  }
+
+  const stale = (await db.cartTimes.toArray())
+    .map((row) => row.item)
+    .filter((item) => !next.has(item));
+  if (stale.length > 0) {
+    await db.cartTimes.bulkDelete(stale);
+  }
+}
+
 export async function writeMembers(members: readonly MemberRow[]): Promise<void> {
   await db.members.clear();
   await db.members.bulkPut([...members]);
@@ -200,7 +242,15 @@ export async function writeCatalog(rows: readonly CatalogRow[]): Promise<void> {
 export async function clearLocalData(): Promise<void> {
   await db.transaction(
     'rw',
-    [db.cart, db.members, db.catalogOverrides, db.outbox, db.settings, db.purchaseCounts],
+    [
+      db.cart,
+      db.members,
+      db.catalogOverrides,
+      db.outbox,
+      db.settings,
+      db.purchaseCounts,
+      db.cartTimes,
+    ],
     async () => {
       await Promise.all([
         db.cart.clear(),
@@ -209,6 +259,7 @@ export async function clearLocalData(): Promise<void> {
         db.outbox.clear(),
         db.settings.clear(),
         db.purchaseCounts.clear(),
+        db.cartTimes.clear(),
       ]);
     },
   );

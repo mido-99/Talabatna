@@ -19,8 +19,8 @@ export function Tabs({ activeTab, onSelectTab, onOpenSettings, children }: TabsP
   const activeLabel = tabs.find((tab) => tab.id === activeTab)?.label ?? strings.cartTab;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#f7f1e3] text-[#1c2a5e] dark:bg-[#101733] dark:text-[#f7f1e3]">
-      <header className="bg-[#1c2a5e] px-4 pb-4 pt-4 text-[#f7f1e3]">
+    <div className="flex h-dvh flex-col bg-[#f7f1e3] text-[#1c2a5e] dark:bg-[#101733] dark:text-[#f7f1e3]">
+      <header className="shrink-0 bg-[#1c2a5e] px-4 pb-4 pt-4 text-[#f7f1e3]">
         <div className="flex items-center justify-between">
           <span className="text-sm font-semibold opacity-80">{strings.appName}</span>
           <button
@@ -39,7 +39,7 @@ export function Tabs({ activeTab, onSelectTab, onOpenSettings, children }: TabsP
         />
       </header>
       {/* The pages own the tab body; the label is only a placeholder until then. */}
-      <main className="flex flex-1 flex-col">
+      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {children ?? (
           <div className="flex flex-1 items-center justify-center p-6 text-2xl font-bold">
             {activeLabel}
@@ -48,7 +48,7 @@ export function Tabs({ activeTab, onSelectTab, onOpenSettings, children }: TabsP
       </main>
       <nav
         aria-label={strings.appName}
-        className="grid grid-cols-2 border-t-2 border-[#1c2a5e]/20 bg-[#f7f1e3] dark:border-[#f7f1e3]/20 dark:bg-[#16204a]"
+        className="grid shrink-0 grid-cols-2 border-t-2 border-[#1c2a5e]/20 bg-[#f7f1e3] dark:border-[#f7f1e3]/20 dark:bg-[#16204a]"
       >
         {tabs.map((tab) => (
           <button
