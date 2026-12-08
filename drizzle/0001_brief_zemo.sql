@@ -1,0 +1,2 @@
+ALTER TABLE "talabatna"."catalog_item" ADD COLUMN "seeded" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "talabatna"."category" ADD COLUMN "seeded" boolean DEFAULT false NOT NULL;

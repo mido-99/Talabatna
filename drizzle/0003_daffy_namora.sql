@@ -1,0 +1,2 @@
+DROP INDEX "talabatna"."push_batch_one_open";--> statement-breakpoint
+CREATE UNIQUE INDEX "push_batch_one_open" ON "talabatna"."push_batch" USING btree ("actor_id","kind") WHERE "talabatna"."push_batch"."sent_at" is null and "talabatna"."push_batch"."claimed_at" is null;

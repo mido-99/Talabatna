@@ -1,0 +1,56 @@
+{
+  "name": "talabatna",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "seed": "tsx scripts/seed.ts",
+    "test": "vitest run --maxWorkers=4",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@fontsource-variable/cairo": "^5.3.1",
+    "@vercel/functions": "3.12.2",
+    "dexie": "^4.4.7",
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "web-push": "4.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/pg": "8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/web-push": "3.6.4",
+    "@vitejs/plugin-react": "^6.3.1",
+    "drizzle-kit": "0.31.11",
+    "eslint": "^10.16.0",
+    "fake-indexeddb": "^6.2.9",
+    "prettier": "^3.10.2",
+    "tailwindcss": "^4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.1",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "workbox-build": "^7.4.1",
+    "workbox-core": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-routing": "^7.4.1",
+    "workbox-window": "^7.4.1"
+  }
+}

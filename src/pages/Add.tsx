@@ -1,0 +1,284 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CatalogCategory, CatalogItem } from '../../shared/catalog';
+import type { Cart } from '../../shared/reducer';
+import { strings } from '../../shared/strings';
+import { errorText } from '../api';
+import { Row } from '../components/Row';
+import { Toast } from '../components/Toast';
+import { db, readCart, subscribeLocalData, type CatalogRow, type PurchaseCountRow } from '../db';
+import { frequentItems } from '../frequent';
+import { requestPushPermissionOnce } from '../push';
+import { createCatalogView, type CatalogView } from '../search';
+import { addUnit, initialSteps } from '../stepper';
+import { submitCatalogOp, submitOp } from '../sync';
+
+const defaultColor = '#1c2a5e';
+const newItemEmoji = '🛒';
+const newItemCategory = 'other';
+const newItemUnit = 'count';
+
+interface AddPageProps {
+  readonly onShowCart: (item: string) => void;
+}
+
+interface ToastState {
+  readonly id: number;
+  readonly message: string;
+  readonly item?: string;
+}
+
+interface CategoryGroup {
+  readonly category: CatalogCategory;
+  readonly items: readonly CatalogItem[];
+}
+
+export function AddPage({ onShowCart }: AddPageProps) {
+  const [cart, setCart] = useState<Cart>(() => new Map());
+  const [overrides, setOverrides] = useState<CatalogRow[]>([]);
+  const [purchaseCounts, setPurchaseCounts] = useState<PurchaseCountRow[]>([]);
+  const [query, setQuery] = useState('');
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const toastId = useRef(0);
+  const creating = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function refresh(): Promise<void> {
+      const [nextCart, nextOverrides, nextCounts] = await Promise.all([
+        readCart(),
+        db.catalogOverrides.toArray(),
+        db.purchaseCounts.toArray(),
+      ]);
+      if (cancelled) {
+        return;
+      }
+      setCart(nextCart);
+      setOverrides(nextOverrides);
+      setPurchaseCounts(nextCounts);
+    }
+
+    void refresh();
+    const unsubscribe = subscribeLocalData(() => {
+      void refresh();
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, []);
+
+  const view = useMemo(() => createCatalogView(overrides), [overrides]);
+  const frequent = useMemo(() => frequentItems(purchaseCounts, view, 6), [purchaseCounts, view]);
+  const groups = useMemo(() => groupByCategory(view), [view]);
+  const results = useMemo(() => view.search(query), [view, query]);
+  const colors = useMemo(
+    () => new Map(view.categories.map((category) => [category.slug, category.color])),
+    [view],
+  );
+
+  const dismissToast = useCallback(() => setToast(null), []);
+
+  const addItem = useCallback(
+    async (item: CatalogItem, steps: number): Promise<void> => {
+      const unit = addUnit(cart, item.slug, item.unit);
+      setError(null);
+      try {
+        await submitOp({ type: 'add', item: item.slug, unit, deltaSteps: steps });
+        toastId.current += 1;
+        setToast({ id: toastId.current, message: strings.toastAdded, item: item.slug });
+        void requestPushPermissionOnce();
+      } catch (caught) {
+        setError(errorText(caught));
+      }
+    },
+    [cart],
+  );
+
+  function colorFor(item: CatalogItem): string {
+    return colors.get(item.category) ?? defaultColor;
+  }
+
+  function addOneWholeUnit(item: CatalogItem): void {
+    void addItem(item, initialSteps(addUnit(cart, item.slug, item.unit)));
+  }
+
+  async function createItem(): Promise<void> {
+    const name = query.trim();
+    if (name === '' || creating.current) {
+      return;
+    }
+    creating.current = true;
+    setError(null);
+    try {
+      await submitCatalogOp({
+        type: 'catalog_add',
+        name,
+        emoji: newItemEmoji,
+        category: newItemCategory,
+        unit: newItemUnit,
+      });
+      setQuery('');
+      toastId.current += 1;
+      setToast({ id: toastId.current, message: strings.addCreated });
+    } catch (caught) {
+      setError(errorText(caught));
+    } finally {
+      creating.current = false;
+    }
+  }
+
+  let toastAction: { readonly label: string; readonly onClick: () => void } | undefined;
+  if (toast !== null && toast.item !== undefined) {
+    const item = toast.item;
+    toastAction = {
+      label: strings.toastShowCart,
+      onClick: () => {
+        onShowCart(item);
+        setToast(null);
+      },
+    };
+  }
+
+  const searching = query.trim() !== '';
+
+  return (
+    <div className="flex flex-1 flex-col gap-5 p-4 pb-10">
+      <input
+        type="search"
+        value={query}
+        aria-label={strings.addSearch}
+        placeholder={strings.addSearchPlaceholder}
+        maxLength={80}
+        onChange={(event) => setQuery(event.target.value)}
+        className="min-h-12 w-full rounded-2xl border-2 border-[#1c2a5e]/20 bg-white px-4 py-3 text-lg dark:bg-[#16204a]"
+      />
+
+      {error !== null ? (
+        <p role="alert" className="text-base font-bold text-[#b3261e] dark:text-[#f2a19b]">
+          {error}
+        </p>
+      ) : null}
+
+      {searching ? (
+        <section aria-label={strings.addSearch} className="flex flex-col gap-2">
+          {results.length === 0 ? (
+            <div className="rounded-2xl border-2 border-dashed border-[#1c2a5e]/30 p-4 text-center dark:border-[#f7f1e3]/30">
+              <p className="text-lg font-bold">{strings.addNoMatch}</p>
+              <button
+                type="button"
+                onClick={() => void createItem()}
+                className="mt-3 min-h-12 w-full rounded-xl bg-[#1c2a5e] px-4 text-lg font-black text-[#f7f1e3]"
+              >
+                {strings.addNewItem}
+              </button>
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {results.map((item) => {
+                const unit = addUnit(cart, item.slug, item.unit);
+                return (
+                  <Row
+                    key={`${item.slug}:${unit}`}
+                    item={item}
+                    color={colorFor(item)}
+                    cart={cart}
+                    onAdd={(steps) => void addItem(item, steps)}
+                  />
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      ) : (
+        <>
+          {frequent.length === 0 ? null : (
+            <section aria-labelledby="frequent-heading" className="flex flex-col gap-3">
+              <h2 id="frequent-heading" className="text-xl font-black">
+                {strings.addFrequent}
+              </h2>
+              <ul className="flex flex-wrap gap-2">
+                {frequent.map((item) => (
+                  <li key={item.slug}>
+                    <button
+                      type="button"
+                      aria-label={`${strings.addAction} ${item.name}`}
+                      onClick={() => addOneWholeUnit(item)}
+                      className="flex min-h-12 items-center gap-2 rounded-full border-2 border-dashed bg-white px-4 text-base font-bold dark:bg-[#16204a]"
+                      style={{ borderColor: colorFor(item) }}
+                    >
+                      <span aria-hidden="true" className="text-2xl leading-none">
+                        {item.emoji}
+                      </span>
+                      {item.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {groups.map(({ category, items }) => (
+            <section
+              key={category.slug}
+              aria-labelledby={`category-${category.slug}`}
+              className="flex flex-col gap-2"
+            >
+              <h2
+                id={`category-${category.slug}`}
+                className="flex items-center gap-2 text-xl font-black"
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-3 w-8 rounded-full"
+                  style={{ backgroundColor: category.color }}
+                />
+                {category.name}
+              </h2>
+              <ul className="flex flex-col gap-2">
+                {items.map((item) => {
+                  const unit = addUnit(cart, item.slug, item.unit);
+                  return (
+                    <Row
+                      key={`${item.slug}:${unit}`}
+                      item={item}
+                      color={category.color}
+                      cart={cart}
+                      onAdd={(steps) => void addItem(item, steps)}
+                    />
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </>
+      )}
+
+      {toast === null ? null : (
+        <Toast
+          key={toast.id}
+          message={toast.message}
+          action={toastAction}
+          onDismiss={dismissToast}
+        />
+      )}
+    </div>
+  );
+}
+
+function groupByCategory(view: CatalogView): CategoryGroup[] {
+  const byCategory = new Map<string, CatalogItem[]>();
+  for (const item of view.items) {
+    const list = byCategory.get(item.category);
+    if (list === undefined) {
+      byCategory.set(item.category, [item]);
+    } else {
+      list.push(item);
+    }
+  }
+
+  return view.categories
+    .map((category) => ({ category, items: byCategory.get(category.slug) ?? [] }))
+    .filter((group) => group.items.length > 0);
+}

@@ -1,0 +1,1314 @@
+{
+  "categories": [
+    {
+      "slug": "vegetables",
+      "name": "خضار",
+      "color": "#1f7a4d",
+      "sortOrder": 0
+    },
+    {
+      "slug": "fruits",
+      "name": "فاكهة",
+      "color": "#e8730c",
+      "sortOrder": 1
+    },
+    {
+      "slug": "dairy-eggs",
+      "name": "ألبان وبيض",
+      "color": "#2f6fd6",
+      "sortOrder": 2
+    },
+    {
+      "slug": "meat-poultry",
+      "name": "لحوم وفراخ",
+      "color": "#b3261e",
+      "sortOrder": 3
+    },
+    {
+      "slug": "bakery",
+      "name": "مخبوزات",
+      "color": "#7a4a2b",
+      "sortOrder": 4
+    },
+    {
+      "slug": "grocery",
+      "name": "بقالة",
+      "color": "#c99a06",
+      "sortOrder": 5
+    },
+    {
+      "slug": "drinks",
+      "name": "مشروبات",
+      "color": "#0f7c78",
+      "sortOrder": 6
+    },
+    {
+      "slug": "frozen",
+      "name": "مجمدات",
+      "color": "#4aa3d9",
+      "sortOrder": 7
+    },
+    {
+      "slug": "cleaning",
+      "name": "منظفات",
+      "color": "#6b3fa0",
+      "sortOrder": 8
+    },
+    {
+      "slug": "other",
+      "name": "أخرى",
+      "color": "#6b7280",
+      "sortOrder": 9
+    }
+  ],
+  "items": [
+    {
+      "slug": "tomato",
+      "name": "طماطم",
+      "aliases": ["بندورة"],
+      "category": "vegetables",
+      "emoji": "🍅",
+      "unit": "kilo"
+    },
+    {
+      "slug": "potato",
+      "name": "بطاطس",
+      "aliases": ["بطاطا"],
+      "category": "vegetables",
+      "emoji": "🥔",
+      "unit": "kilo"
+    },
+    {
+      "slug": "onion",
+      "name": "بصل",
+      "aliases": [],
+      "category": "vegetables",
+      "emoji": "🧅",
+      "unit": "kilo"
+    },
+    {
+      "slug": "garlic",
+      "name": "توم",
+      "aliases": ["ثوم"],
+      "category": "vegetables",
+      "emoji": "🧄",
+      "unit": "kilo"
+    },
+    {
+      "slug": "cucumber",
+      "name": "خيار",
+      "aliases": [],
+      "category": "vegetables",
+      "emoji": "🥒",
+      "unit": "kilo"
+    },
+    {
+      "slug": "zucchini",
+      "name": "كوسة",
+      "aliases": ["كوسا"],
+      "category": "vegetables",
+      "emoji": "🥒",
+      "unit": "kilo"
+    },
+    {
+      "slug": "eggplant",
+      "name": "بتنجان",
+      "aliases": ["باذنجان"],
+      "category": "vegetables",
+      "emoji": "🍆",
+      "unit": "kilo"
+    },
+    {
+      "slug": "carrot",
+      "name": "جزر",
+      "aliases": [],
+      "category": "vegetables",
+      "emoji": "🥕",
+      "unit": "kilo"
+    },
+    {
+      "slug": "okra",
+      "name": "بامية",
+      "aliases": [],
+      "category": "vegetables",
+      "emoji": "🌿",
+      "unit": "kilo"
+    },
+    {
+      "slug": "green-pepper",
+      "name": "فلفل أخضر",
+      "aliases": ["فلفل"],
+      "category": "vegetables",
+      "emoji": "🫑",
+      "unit": "count"
+    },
+    {
+      "slug": "red-pepper",
+      "name": "فلفل أحمر",
+      "aliases": [],
+      "category": "vegetables",
+      "emoji": "🌶️",
+      "unit": "count"
+    },
+    {
+      "slug": "chili-pepper",
+      "name": "فلفل حار",
+      "aliases": ["شطة"],
+      "category": "vegetables",
+      "emoji": "🌶️",
+      "unit": "count"
+    },
+    {
+      "slug": "lettuce",
+      "name": "خس",
+      "aliases": [],
+      "category": "vegetables",
+      "emoji": "🥬",
+      "unit": "count"
+    },
+    {
+      "slug": "parsley",
+      "name": "بقدونس",
+      "aliases": ["مقدونس"],
+      "category": "vegetables",
+      "emoji": "🌿",
+      "unit": "bunch"
+    },
+    {
+      "slug": "coriander",
+      "name": "كزبرة",
+      "aliases": [],
+      "category": "vegetables",
+      "emoji": "🌿",
+      "unit": "bunch"
+    },
+    {
+      "slug": "dill",
+      "name": "شبت",
+      "aliases": [],
+      "category": "vegetables",
+      "emoji": "🌿",
+      "unit": "bunch"
+    },
+    {
+      "slug": "mint",
+      "name": "نعناع",
+      "aliases": [],
+      "category": "vegetables",
+      "emoji": "🌿",
+      "unit": "bunch"
+    },
+    {
+      "slug": "spinach",
+      "name": "سبانخ",
+      "aliases": [],
+      "category": "vegetables",
+      "emoji": "🥬",
+      "unit": "bunch"
+    },
+    {
+      "slug": "cabbage",
+      "name": "كرنب",
+      "aliases": ["ملفوف"],
+      "category": "vegetables",
+      "emoji": "🥬",
+      "unit": "count"
+    },
+    {
+      "slug": "cauliflower",
+      "name": "قرنبيط",
+      "aliases": ["زهرة"],
+      "category": "vegetables",
+      "emoji": "🥦",
+      "unit": "count"
+    },
+    {
+      "slug": "green-beans",
+      "name": "فاصوليا خضراء",
+      "aliases": [],
+      "category": "vegetables",
+      "emoji": "🫛",
+      "unit": "kilo"
+    },
+    {
+      "slug": "peas",
+      "name": "بسلة",
+      "aliases": [],
+      "category": "vegetables",
+      "emoji": "🫛",
+      "unit": "kilo"
+    },
+    {
+      "slug": "molokhia",
+      "name": "ملوخية",
+      "aliases": [],
+      "category": "vegetables",
+      "emoji": "🥬",
+      "unit": "bunch"
+    },
+    {
+      "slug": "beetroot",
+      "name": "بنجر",
+      "aliases": ["شمندر"],
+      "category": "vegetables",
+      "emoji": "🍠",
+      "unit": "kilo"
+    },
+    {
+      "slug": "spring-onion",
+      "name": "بصلة خضراء",
+      "aliases": ["بصل أخضر"],
+      "category": "vegetables",
+      "emoji": "🧅",
+      "unit": "bunch"
+    },
+    {
+      "slug": "banana",
+      "name": "موز",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🍌",
+      "unit": "kilo"
+    },
+    {
+      "slug": "apple",
+      "name": "تفاح",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🍎",
+      "unit": "kilo"
+    },
+    {
+      "slug": "orange",
+      "name": "برتقال",
+      "aliases": ["برتقان"],
+      "category": "fruits",
+      "emoji": "🍊",
+      "unit": "kilo"
+    },
+    {
+      "slug": "mandarin",
+      "name": "يوسفي",
+      "aliases": ["مندرين"],
+      "category": "fruits",
+      "emoji": "🍊",
+      "unit": "kilo"
+    },
+    {
+      "slug": "lemon",
+      "name": "ليمون",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🍋",
+      "unit": "kilo"
+    },
+    {
+      "slug": "strawberry",
+      "name": "فراولة",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🍓",
+      "unit": "box"
+    },
+    {
+      "slug": "grape",
+      "name": "عنب",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🍇",
+      "unit": "kilo"
+    },
+    {
+      "slug": "mango",
+      "name": "مانجا",
+      "aliases": ["مانجو"],
+      "category": "fruits",
+      "emoji": "🥭",
+      "unit": "kilo"
+    },
+    {
+      "slug": "watermelon",
+      "name": "بطيخ",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🍉",
+      "unit": "count"
+    },
+    {
+      "slug": "melon",
+      "name": "شمام",
+      "aliases": ["كنتالوب"],
+      "category": "fruits",
+      "emoji": "🍈",
+      "unit": "count"
+    },
+    {
+      "slug": "peach",
+      "name": "خوخ",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🍑",
+      "unit": "kilo"
+    },
+    {
+      "slug": "apricot",
+      "name": "مشمش",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🍑",
+      "unit": "kilo"
+    },
+    {
+      "slug": "plum",
+      "name": "برقوق",
+      "aliases": ["عنجاص"],
+      "category": "fruits",
+      "emoji": "🍑",
+      "unit": "kilo"
+    },
+    {
+      "slug": "pear",
+      "name": "كمثرى",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🍐",
+      "unit": "kilo"
+    },
+    {
+      "slug": "pomegranate",
+      "name": "رمان",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🍎",
+      "unit": "count"
+    },
+    {
+      "slug": "fig",
+      "name": "تين",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🍈",
+      "unit": "box"
+    },
+    {
+      "slug": "guava",
+      "name": "جوافة",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🍐",
+      "unit": "kilo"
+    },
+    {
+      "slug": "kiwi",
+      "name": "كيوي",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🥝",
+      "unit": "count"
+    },
+    {
+      "slug": "pineapple",
+      "name": "أناناس",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🍍",
+      "unit": "count"
+    },
+    {
+      "slug": "dates",
+      "name": "تمر",
+      "aliases": [],
+      "category": "fruits",
+      "emoji": "🌴",
+      "unit": "kilo"
+    },
+    {
+      "slug": "milk",
+      "name": "لبن",
+      "aliases": ["حليب"],
+      "category": "dairy-eggs",
+      "emoji": "🥛",
+      "unit": "liter"
+    },
+    {
+      "slug": "yogurt",
+      "name": "زبادي",
+      "aliases": ["روب"],
+      "category": "dairy-eggs",
+      "emoji": "🥛",
+      "unit": "box"
+    },
+    {
+      "slug": "greek-yogurt",
+      "name": "زبادي يوناني",
+      "aliases": [],
+      "category": "dairy-eggs",
+      "emoji": "🥛",
+      "unit": "box"
+    },
+    {
+      "slug": "cream",
+      "name": "قشطة",
+      "aliases": ["كريمة"],
+      "category": "dairy-eggs",
+      "emoji": "🥛",
+      "unit": "box"
+    },
+    {
+      "slug": "butter",
+      "name": "زبدة",
+      "aliases": [],
+      "category": "dairy-eggs",
+      "emoji": "🧈",
+      "unit": "box"
+    },
+    {
+      "slug": "white-cheese",
+      "name": "جبنة بيضاء",
+      "aliases": [],
+      "category": "dairy-eggs",
+      "emoji": "🧀",
+      "unit": "box"
+    },
+    {
+      "slug": "romy-cheese",
+      "name": "جبنة رومي",
+      "aliases": [],
+      "category": "dairy-eggs",
+      "emoji": "🧀",
+      "unit": "box"
+    },
+    {
+      "slug": "cheddar-cheese",
+      "name": "شيدر",
+      "aliases": [],
+      "category": "dairy-eggs",
+      "emoji": "🧀",
+      "unit": "box"
+    },
+    {
+      "slug": "mozzarella",
+      "name": "موزاريلا",
+      "aliases": [],
+      "category": "dairy-eggs",
+      "emoji": "🧀",
+      "unit": "box"
+    },
+    {
+      "slug": "processed-cheese",
+      "name": "جبنة مطبوخة",
+      "aliases": ["جبنة سائلة"],
+      "category": "dairy-eggs",
+      "emoji": "🧀",
+      "unit": "box"
+    },
+    {
+      "slug": "eggs",
+      "name": "بيض",
+      "aliases": [],
+      "category": "dairy-eggs",
+      "emoji": "🥚",
+      "unit": "box"
+    },
+    {
+      "slug": "labneh",
+      "name": "لبنة",
+      "aliases": [],
+      "category": "dairy-eggs",
+      "emoji": "🥛",
+      "unit": "box"
+    },
+    {
+      "slug": "kashkaval",
+      "name": "قشقوان",
+      "aliases": [],
+      "category": "dairy-eggs",
+      "emoji": "🧀",
+      "unit": "box"
+    },
+    {
+      "slug": "halloumi",
+      "name": "حلوم",
+      "aliases": [],
+      "category": "dairy-eggs",
+      "emoji": "🧀",
+      "unit": "box"
+    },
+    {
+      "slug": "chicken",
+      "name": "فراخ",
+      "aliases": ["دجاج"],
+      "category": "meat-poultry",
+      "emoji": "🍗",
+      "unit": "kilo"
+    },
+    {
+      "slug": "chicken-breast",
+      "name": "صدور فراخ",
+      "aliases": [],
+      "category": "meat-poultry",
+      "emoji": "🍗",
+      "unit": "kilo"
+    },
+    {
+      "slug": "chicken-thigh",
+      "name": "وراك فراخ",
+      "aliases": [],
+      "category": "meat-poultry",
+      "emoji": "🍗",
+      "unit": "kilo"
+    },
+    {
+      "slug": "beef",
+      "name": "لحمة",
+      "aliases": ["لحم بقري"],
+      "category": "meat-poultry",
+      "emoji": "🥩",
+      "unit": "kilo"
+    },
+    {
+      "slug": "minced-meat",
+      "name": "لحمة مفرومة",
+      "aliases": ["مفروم"],
+      "category": "meat-poultry",
+      "emoji": "🥩",
+      "unit": "kilo"
+    },
+    {
+      "slug": "lamb",
+      "name": "ضاني",
+      "aliases": ["لحم غنم"],
+      "category": "meat-poultry",
+      "emoji": "🥩",
+      "unit": "kilo"
+    },
+    {
+      "slug": "veal",
+      "name": "بتلو",
+      "aliases": [],
+      "category": "meat-poultry",
+      "emoji": "🥩",
+      "unit": "kilo"
+    },
+    {
+      "slug": "liver",
+      "name": "كبدة",
+      "aliases": [],
+      "category": "meat-poultry",
+      "emoji": "🍖",
+      "unit": "kilo"
+    },
+    {
+      "slug": "sausage",
+      "name": "سجق",
+      "aliases": [],
+      "category": "meat-poultry",
+      "emoji": "🌭",
+      "unit": "kilo"
+    },
+    {
+      "slug": "pastirma",
+      "name": "بسطرمة",
+      "aliases": [],
+      "category": "meat-poultry",
+      "emoji": "🥓",
+      "unit": "kilo"
+    },
+    {
+      "slug": "turkey",
+      "name": "ديك رومي",
+      "aliases": [],
+      "category": "meat-poultry",
+      "emoji": "🦃",
+      "unit": "kilo"
+    },
+    {
+      "slug": "duck",
+      "name": "بط",
+      "aliases": [],
+      "category": "meat-poultry",
+      "emoji": "🦆",
+      "unit": "count"
+    },
+    {
+      "slug": "rabbit",
+      "name": "أرانب",
+      "aliases": [],
+      "category": "meat-poultry",
+      "emoji": "🐇",
+      "unit": "count"
+    },
+    {
+      "slug": "baladi-bread",
+      "name": "عيش بلدي",
+      "aliases": [],
+      "category": "bakery",
+      "emoji": "🍞",
+      "unit": "count"
+    },
+    {
+      "slug": "fino-bread",
+      "name": "عيش فينو",
+      "aliases": [],
+      "category": "bakery",
+      "emoji": "🥖",
+      "unit": "count"
+    },
+    {
+      "slug": "whole-wheat-bread",
+      "name": "عيش سن",
+      "aliases": [],
+      "category": "bakery",
+      "emoji": "🍞",
+      "unit": "count"
+    },
+    {
+      "slug": "pita-bread",
+      "name": "عيش",
+      "aliases": ["خبز"],
+      "category": "bakery",
+      "emoji": "🫓",
+      "unit": "count"
+    },
+    {
+      "slug": "toast",
+      "name": "توست",
+      "aliases": [],
+      "category": "bakery",
+      "emoji": "🍞",
+      "unit": "bag"
+    },
+    {
+      "slug": "burger-buns",
+      "name": "عيش برجر",
+      "aliases": [],
+      "category": "bakery",
+      "emoji": "🍔",
+      "unit": "bag"
+    },
+    {
+      "slug": "baguette",
+      "name": "باجيت",
+      "aliases": [],
+      "category": "bakery",
+      "emoji": "🥖",
+      "unit": "count"
+    },
+    {
+      "slug": "croissant",
+      "name": "كرواسون",
+      "aliases": [],
+      "category": "bakery",
+      "emoji": "🥐",
+      "unit": "count"
+    },
+    {
+      "slug": "cake",
+      "name": "كيك",
+      "aliases": [],
+      "category": "bakery",
+      "emoji": "🍰",
+      "unit": "box"
+    },
+    {
+      "slug": "biscuits",
+      "name": "بسكويت",
+      "aliases": [],
+      "category": "bakery",
+      "emoji": "🍪",
+      "unit": "box"
+    },
+    {
+      "slug": "rusks",
+      "name": "بقسماط",
+      "aliases": [],
+      "category": "bakery",
+      "emoji": "🍞",
+      "unit": "bag"
+    },
+    {
+      "slug": "rice",
+      "name": "رز",
+      "aliases": ["أرز"],
+      "category": "grocery",
+      "emoji": "🍚",
+      "unit": "kilo"
+    },
+    {
+      "slug": "pasta",
+      "name": "مكرونة",
+      "aliases": ["معكرونة"],
+      "category": "grocery",
+      "emoji": "🍝",
+      "unit": "box"
+    },
+    {
+      "slug": "spaghetti",
+      "name": "سباجيتي",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🍝",
+      "unit": "box"
+    },
+    {
+      "slug": "vermicelli",
+      "name": "شعرية",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🍜",
+      "unit": "bag"
+    },
+    {
+      "slug": "noodles",
+      "name": "اندومي",
+      "aliases": ["نودلز"],
+      "category": "grocery",
+      "emoji": "🍜",
+      "unit": "box"
+    },
+    {
+      "slug": "lentils",
+      "name": "عدس",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🫘",
+      "unit": "bag"
+    },
+    {
+      "slug": "chickpeas",
+      "name": "حمص",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🫘",
+      "unit": "bag"
+    },
+    {
+      "slug": "white-beans",
+      "name": "فاصوليا بيضاء",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🫘",
+      "unit": "bag"
+    },
+    {
+      "slug": "fava-beans",
+      "name": "فول",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🫘",
+      "unit": "bag"
+    },
+    {
+      "slug": "black-eyed-peas",
+      "name": "لوبيا",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🫘",
+      "unit": "bag"
+    },
+    {
+      "slug": "bulgur",
+      "name": "برغل",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🌾",
+      "unit": "bag"
+    },
+    {
+      "slug": "couscous",
+      "name": "كسكس",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🌾",
+      "unit": "bag"
+    },
+    {
+      "slug": "tomato-paste",
+      "name": "صلصة",
+      "aliases": ["معجون طماطم"],
+      "category": "grocery",
+      "emoji": "🥫",
+      "unit": "box"
+    },
+    {
+      "slug": "oil",
+      "name": "زيت",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🫗",
+      "unit": "bottle"
+    },
+    {
+      "slug": "sunflower-oil",
+      "name": "زيت عباد الشمس",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🫗",
+      "unit": "bottle"
+    },
+    {
+      "slug": "olive-oil",
+      "name": "زيت زيتون",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🫗",
+      "unit": "bottle"
+    },
+    {
+      "slug": "ghee",
+      "name": "سمنة",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🧈",
+      "unit": "box"
+    },
+    {
+      "slug": "sugar",
+      "name": "سكر",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🧂",
+      "unit": "bag"
+    },
+    {
+      "slug": "salt",
+      "name": "ملح",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🧂",
+      "unit": "bag"
+    },
+    {
+      "slug": "black-pepper",
+      "name": "فلفل أسود",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🧂",
+      "unit": "box"
+    },
+    {
+      "slug": "cumin",
+      "name": "كمون",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🧂",
+      "unit": "box"
+    },
+    {
+      "slug": "coriander-spice",
+      "name": "كزبرة ناشفة",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🧂",
+      "unit": "box"
+    },
+    {
+      "slug": "cinnamon",
+      "name": "قرفة",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🧂",
+      "unit": "box"
+    },
+    {
+      "slug": "turmeric",
+      "name": "كركم",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🧂",
+      "unit": "box"
+    },
+    {
+      "slug": "bay-leaves",
+      "name": "ورق لورا",
+      "aliases": ["ورق غار"],
+      "category": "grocery",
+      "emoji": "🌿",
+      "unit": "bag"
+    },
+    {
+      "slug": "tea",
+      "name": "شاي",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🍵",
+      "unit": "box"
+    },
+    {
+      "slug": "coffee",
+      "name": "قهوة",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "☕",
+      "unit": "box"
+    },
+    {
+      "slug": "honey",
+      "name": "عسل",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🍯",
+      "unit": "bottle"
+    },
+    {
+      "slug": "tahini",
+      "name": "طحينة",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🥣",
+      "unit": "box"
+    },
+    {
+      "slug": "olives",
+      "name": "زيتون",
+      "aliases": [],
+      "category": "grocery",
+      "emoji": "🫒",
+      "unit": "box"
+    },
+    {
+      "slug": "water",
+      "name": "مياه",
+      "aliases": ["ماء"],
+      "category": "drinks",
+      "emoji": "💧",
+      "unit": "bottle"
+    },
+    {
+      "slug": "sparkling-water",
+      "name": "مياه غازية",
+      "aliases": [],
+      "category": "drinks",
+      "emoji": "💧",
+      "unit": "bottle"
+    },
+    {
+      "slug": "cola",
+      "name": "كوكاكولا",
+      "aliases": ["كولا"],
+      "category": "drinks",
+      "emoji": "🥤",
+      "unit": "bottle"
+    },
+    {
+      "slug": "orange-juice",
+      "name": "عصير برتقال",
+      "aliases": [],
+      "category": "drinks",
+      "emoji": "🧃",
+      "unit": "bottle"
+    },
+    {
+      "slug": "mango-juice",
+      "name": "عصير مانجا",
+      "aliases": [],
+      "category": "drinks",
+      "emoji": "🧃",
+      "unit": "bottle"
+    },
+    {
+      "slug": "apple-juice",
+      "name": "عصير تفاح",
+      "aliases": [],
+      "category": "drinks",
+      "emoji": "🧃",
+      "unit": "bottle"
+    },
+    {
+      "slug": "lemon-juice",
+      "name": "عصير ليمون",
+      "aliases": [],
+      "category": "drinks",
+      "emoji": "🧃",
+      "unit": "bottle"
+    },
+    {
+      "slug": "tea-bags",
+      "name": "أكياس شاي",
+      "aliases": [],
+      "category": "drinks",
+      "emoji": "🍵",
+      "unit": "box"
+    },
+    {
+      "slug": "green-tea",
+      "name": "شاي أخضر",
+      "aliases": [],
+      "category": "drinks",
+      "emoji": "🍵",
+      "unit": "box"
+    },
+    {
+      "slug": "hibiscus",
+      "name": "كركديه",
+      "aliases": [],
+      "category": "drinks",
+      "emoji": "🌺",
+      "unit": "bag"
+    },
+    {
+      "slug": "soda",
+      "name": "صودا",
+      "aliases": ["سفن أب"],
+      "category": "drinks",
+      "emoji": "🥤",
+      "unit": "bottle"
+    },
+    {
+      "slug": "energy-drink",
+      "name": "مشروب طاقة",
+      "aliases": [],
+      "category": "drinks",
+      "emoji": "⚡",
+      "unit": "bottle"
+    },
+    {
+      "slug": "frozen-peas",
+      "name": "بسلة مجمدة",
+      "aliases": [],
+      "category": "frozen",
+      "emoji": "🫛",
+      "unit": "bag"
+    },
+    {
+      "slug": "frozen-okra",
+      "name": "بامية مجمدة",
+      "aliases": [],
+      "category": "frozen",
+      "emoji": "🌿",
+      "unit": "bag"
+    },
+    {
+      "slug": "frozen-molokhia",
+      "name": "ملوخية مجمدة",
+      "aliases": [],
+      "category": "frozen",
+      "emoji": "🥬",
+      "unit": "bag"
+    },
+    {
+      "slug": "frozen-fries",
+      "name": "بطاطس مجمدة",
+      "aliases": ["شيبسي مجمد"],
+      "category": "frozen",
+      "emoji": "🍟",
+      "unit": "bag"
+    },
+    {
+      "slug": "frozen-chicken",
+      "name": "فراخ مجمدة",
+      "aliases": [],
+      "category": "frozen",
+      "emoji": "🍗",
+      "unit": "kilo"
+    },
+    {
+      "slug": "frozen-fish",
+      "name": "سمك مجمد",
+      "aliases": [],
+      "category": "frozen",
+      "emoji": "🐟",
+      "unit": "bag"
+    },
+    {
+      "slug": "ice-cream",
+      "name": "آيس كريم",
+      "aliases": ["مثلجات"],
+      "category": "frozen",
+      "emoji": "🍦",
+      "unit": "box"
+    },
+    {
+      "slug": "frozen-vegetables",
+      "name": "خضار مجمدة",
+      "aliases": [],
+      "category": "frozen",
+      "emoji": "🥬",
+      "unit": "bag"
+    },
+    {
+      "slug": "frozen-pizza",
+      "name": "بيتزا مجمدة",
+      "aliases": [],
+      "category": "frozen",
+      "emoji": "🍕",
+      "unit": "box"
+    },
+    {
+      "slug": "dish-soap",
+      "name": "سائل غسيل الأطباق",
+      "aliases": ["صابون أطباق"],
+      "category": "cleaning",
+      "emoji": "🧴",
+      "unit": "bottle"
+    },
+    {
+      "slug": "laundry-detergent",
+      "name": "مسحوق غسيل",
+      "aliases": ["منظف غسيل"],
+      "category": "cleaning",
+      "emoji": "🧺",
+      "unit": "box"
+    },
+    {
+      "slug": "fabric-softener",
+      "name": "منعم أقمشة",
+      "aliases": [],
+      "category": "cleaning",
+      "emoji": "🧴",
+      "unit": "bottle"
+    },
+    {
+      "slug": "bleach",
+      "name": "كلور",
+      "aliases": ["مبيض"],
+      "category": "cleaning",
+      "emoji": "🧴",
+      "unit": "bottle"
+    },
+    {
+      "slug": "floor-cleaner",
+      "name": "منظف أرضيات",
+      "aliases": [],
+      "category": "cleaning",
+      "emoji": "🧴",
+      "unit": "bottle"
+    },
+    {
+      "slug": "toilet-cleaner",
+      "name": "منظف حمام",
+      "aliases": [],
+      "category": "cleaning",
+      "emoji": "🧴",
+      "unit": "bottle"
+    },
+    {
+      "slug": "bar-soap",
+      "name": "صابون",
+      "aliases": [],
+      "category": "cleaning",
+      "emoji": "🧼",
+      "unit": "count"
+    },
+    {
+      "slug": "shampoo",
+      "name": "شامبو",
+      "aliases": [],
+      "category": "cleaning",
+      "emoji": "🧴",
+      "unit": "bottle"
+    },
+    {
+      "slug": "toothpaste",
+      "name": "معجون أسنان",
+      "aliases": [],
+      "category": "cleaning",
+      "emoji": "🪥",
+      "unit": "box"
+    },
+    {
+      "slug": "toothbrush",
+      "name": "فرشاة أسنان",
+      "aliases": [],
+      "category": "cleaning",
+      "emoji": "🪥",
+      "unit": "count"
+    },
+    {
+      "slug": "sponges",
+      "name": "سلك مواعين",
+      "aliases": ["إسفنج"],
+      "category": "cleaning",
+      "emoji": "🧽",
+      "unit": "count"
+    },
+    {
+      "slug": "garbage-bags",
+      "name": "أكياس زبالة",
+      "aliases": [],
+      "category": "cleaning",
+      "emoji": "🗑️",
+      "unit": "box"
+    },
+    {
+      "slug": "napkins",
+      "name": "مناديل",
+      "aliases": [],
+      "category": "cleaning",
+      "emoji": "🧻",
+      "unit": "box"
+    },
+    {
+      "slug": "toilet-paper",
+      "name": "ورق تواليت",
+      "aliases": ["مناديل حمام"],
+      "category": "cleaning",
+      "emoji": "🧻",
+      "unit": "bag"
+    },
+    {
+      "slug": "batteries",
+      "name": "بطاريات",
+      "aliases": [],
+      "category": "other",
+      "emoji": "🔋",
+      "unit": "count"
+    },
+    {
+      "slug": "candles",
+      "name": "شمع",
+      "aliases": [],
+      "category": "other",
+      "emoji": "🕯️",
+      "unit": "count"
+    },
+    {
+      "slug": "matches",
+      "name": "كبريت",
+      "aliases": ["عود ثقاب"],
+      "category": "other",
+      "emoji": "🔥",
+      "unit": "box"
+    },
+    {
+      "slug": "charcoal",
+      "name": "فحم",
+      "aliases": [],
+      "category": "other",
+      "emoji": "🔥",
+      "unit": "bag"
+    },
+    {
+      "slug": "gas-cylinder",
+      "name": "أنبوبة بوتاجاز",
+      "aliases": [],
+      "category": "other",
+      "emoji": "🛢️",
+      "unit": "count"
+    },
+    {
+      "slug": "diapers",
+      "name": "بامبرز",
+      "aliases": ["حفاضات"],
+      "category": "other",
+      "emoji": "🧷",
+      "unit": "box"
+    },
+    {
+      "slug": "cat-food",
+      "name": "أكل قطط",
+      "aliases": [],
+      "category": "other",
+      "emoji": "🐱",
+      "unit": "bag"
+    },
+    {
+      "slug": "tissues",
+      "name": "مناديل ورقية",
+      "aliases": [],
+      "category": "other",
+      "emoji": "🧻",
+      "unit": "box"
+    }
+  ]
+}
