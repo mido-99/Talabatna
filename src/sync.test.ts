@@ -1,0 +1,270 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { clearLocalData, db, getSetting, readSession, saveSession, writeSetting } from './db';
+import { createSyncClient, submitOp } from './sync';
+
+const session = { token: 'tok-123', memberId: 'member-1', memberName: 'Mona' };
+
+interface SyncRequest {
+  readonly v: number;
+  readonly since?: number;
+  readonly ops: readonly { readonly op_id: string; readonly v: number; readonly actor: string }[];
+}
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+function requestBody(init: RequestInit | undefined): SyncRequest {
+  return JSON.parse(String(init?.body)) as SyncRequest;
+}
+
+function snapshotWithTomato(qtySteps: number) {
+  return {
+    cart: [
+      {
+        item: 'tomato',
+        qtySteps,
+        unit: 'kilo',
+        note: '',
+        state: 'needed',
+        contributors: [session.memberId],
+      },
+    ],
+    members: [{ id: session.memberId, name: session.memberName }],
+    catalog: { categories: [], items: [] },
+  };
+}
+
+describe('sync client', () => {
+  beforeEach(async () => {
+    await clearLocalData();
+    await saveSession(session);
+  });
+
+  it('lost response does not double count', async () => {
+    const sentRequests: SyncRequest[] = [];
+    let calls = 0;
+    const fakeFetch: typeof fetch = async (_input, init) => {
+      const request = requestBody(init);
+      sentRequests.push(request);
+      calls += 1;
+      if (calls === 1) {
+        throw new TypeError('network down');
+      }
+      return jsonResponse(200, {
+        apiVersion: 1,
+        version: 2,
+        ops: request.ops.map((op) => ({ op_id: op.op_id, status: 'duplicate' })),
+        snapshot: snapshotWithTomato(1),
+      });
+    };
+    const client = createSyncClient({ fetch: fakeFetch });
+
+    await submitOp({
+      type: 'add',
+      item: 'tomato',
+      unit: 'kilo',
+      deltaSteps: 1,
+    });
+    expect((await db.cart.get('tomato'))?.qtySteps).toBe(1);
+
+    await client.syncNow();
+    expect(client.getState().offline).toBe(true);
+    expect(await db.outbox.count()).toBe(1);
+    expect((await db.outbox.toArray())[0]?.status).toBe('pending');
+
+    await client.syncNow();
+    expect(sentRequests.map((request) => request.ops[0]?.op_id)).toHaveLength(2);
+    expect(sentRequests[0]?.ops[0]?.op_id).toBe(sentRequests[1]?.ops[0]?.op_id);
+    expect(sentRequests[0]?.v).toBe(1);
+    expect(sentRequests[0]?.ops[0]?.v).toBe(1);
+    expect(sentRequests[0]?.ops[0]?.actor).toBe(session.memberId);
+
+    expect((await db.cart.get('tomato'))?.qtySteps).toBe(1);
+    expect(await db.outbox.count()).toBe(0);
+    expect(client.getState().offline).toBe(false);
+  });
+
+  it('snapshot merge keeps unacked ops', async () => {
+    const fakeFetch: typeof fetch = async (_input, init) => {
+      const request = requestBody(init);
+      await submitOp({
+        type: 'add',
+        item: 'tomato',
+        unit: 'kilo',
+        deltaSteps: 2,
+      });
+      return jsonResponse(200, {
+        apiVersion: 1,
+        version: 9,
+        ops: request.ops.map((op) => ({ op_id: op.op_id, status: 'dropped' })),
+        snapshot: snapshotWithTomato(5),
+      });
+    };
+    const client = createSyncClient({ fetch: fakeFetch });
+
+    await submitOp({
+      type: 'add',
+      item: 'tomato',
+      unit: 'kilo',
+      deltaSteps: 1,
+    });
+    await client.syncNow();
+
+    expect((await db.cart.get('tomato'))?.qtySteps).toBe(7);
+    const outbox = await db.outbox.toArray();
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0]?.op).toEqual(
+      expect.objectContaining({ type: 'add', item: 'tomato', deltaSteps: 2 }),
+    );
+    expect(outbox[0]?.status).toBe('pending');
+    expect(await getSetting('version')).toBe(9);
+  });
+
+  it('only 401 clears local data', async () => {
+    let status = 500;
+    const fakeFetch: typeof fetch = async () => jsonResponse(status, { error: 'internal_error' });
+    const client = createSyncClient({ fetch: fakeFetch });
+
+    await submitOp({
+      type: 'add',
+      item: 'tomato',
+      unit: 'kilo',
+      deltaSteps: 1,
+    });
+    await writeSetting('theme', 'dark');
+
+    await client.syncNow();
+    expect(client.getState().offline).toBe(true);
+    expect(await db.cart.count()).toBe(1);
+    expect(await db.outbox.count()).toBe(1);
+    expect(await getSetting('token')).toBe(session.token);
+    expect(await getSetting('theme')).toBe('dark');
+
+    status = 401;
+    await client.syncNow();
+    expect(await db.cart.count()).toBe(0);
+    expect(await db.outbox.count()).toBe(0);
+    expect(await db.members.count()).toBe(0);
+    expect(await db.catalogOverrides.count()).toBe(0);
+    expect(await db.settings.count()).toBe(0);
+    expect(await readSession()).toBeNull();
+  });
+
+  it('late sync response after sign-out writes nothing', async () => {
+    const fakeFetch: typeof fetch = async (_input, init) => {
+      const request = requestBody(init);
+      await clearLocalData();
+      return jsonResponse(200, {
+        apiVersion: 1,
+        version: 4,
+        ops: request.ops.map((op) => ({ op_id: op.op_id, status: 'applied' })),
+        snapshot: snapshotWithTomato(3),
+      });
+    };
+    const client = createSyncClient({ fetch: fakeFetch });
+
+    await submitOp({ type: 'add', item: 'tomato', unit: 'kilo', deltaSteps: 1 });
+    await client.syncNow();
+
+    expect(await db.cart.count()).toBe(0);
+    expect(await db.outbox.count()).toBe(0);
+    expect(await getSetting('version')).toBeUndefined();
+    expect(await readSession()).toBeNull();
+  });
+
+  it('426 keeps the outbox and asks for an update', async () => {
+    const fakeFetch: typeof fetch = async () => jsonResponse(426, { error: 'update_required' });
+    const client = createSyncClient({ fetch: fakeFetch });
+
+    await submitOp({
+      type: 'add',
+      item: 'tomato',
+      unit: 'kilo',
+      deltaSteps: 1,
+    });
+    await client.syncNow();
+
+    expect(client.getState().updateRequired).toBe(true);
+    expect(await db.cart.count()).toBe(1);
+    expect(await db.outbox.count()).toBe(1);
+    expect((await db.outbox.toArray())[0]?.status).toBe('pending');
+  });
+
+  it('settings survive a snapshot', async () => {
+    const fakeFetch: typeof fetch = async () =>
+      jsonResponse(200, {
+        apiVersion: 1,
+        version: 3,
+        ops: [],
+        snapshot: snapshotWithTomato(2),
+      });
+    await writeSetting('theme', 'dark');
+    const client = createSyncClient({ fetch: fakeFetch });
+
+    await client.syncNow();
+
+    expect(await getSetting('theme')).toBe('dark');
+    expect(await getSetting('token')).toBe(session.token);
+    expect(await getSetting('version')).toBe(3);
+    expect(await db.members.get(session.memberId)).toEqual({
+      id: session.memberId,
+      name: session.memberName,
+    });
+  });
+
+  it('version polling fetches a snapshot only when the version changes', async () => {
+    await writeSetting('version', 1);
+    let serverVersion = 1;
+    const requests: { path: string; body?: SyncRequest }[] = [];
+    const fakeFetch: typeof fetch = async (input, init) => {
+      const path = String(input);
+      requests.push({ path, body: init?.method === 'POST' ? requestBody(init) : undefined });
+      if (path === '/api/version') {
+        return jsonResponse(200, { version: serverVersion, apiVersion: 1 });
+      }
+      return jsonResponse(200, {
+        apiVersion: 1,
+        version: serverVersion,
+        ops: [],
+        snapshot: snapshotWithTomato(2),
+      });
+    };
+    const client = createSyncClient({ fetch: fakeFetch });
+
+    await client.poll();
+    expect(requests.map((request) => request.path)).toEqual(['/api/version']);
+
+    serverVersion = 2;
+    await client.poll();
+    expect(requests.map((request) => request.path)).toEqual([
+      '/api/version',
+      '/api/version',
+      '/api/sync',
+    ]);
+    expect(requests[2]?.body?.since).toBe(1);
+  });
+
+  it('unit change resets the entry to one step', async () => {
+    await submitOp({ type: 'add', item: 'tomato', unit: 'kilo', deltaSteps: 2 });
+    await submitOp({ type: 'set_unit', item: 'tomato', unit: 'liter' });
+
+    const last = (await db.outbox.toArray()).at(-1);
+    expect(last?.op).toMatchObject({ type: 'set_unit', unit: 'liter', qtySteps: 1 });
+    const entry = await db.cart.get('tomato');
+    expect(entry?.unit).toBe('liter');
+    expect(entry?.qtySteps).toBe(1);
+  });
+
+  it('rejects fractional steps', async () => {
+    await expect(
+      submitOp({ type: 'add', item: 'tomato', unit: 'kilo', deltaSteps: 1.5 }),
+    ).rejects.toThrow();
+    expect(await db.cart.count()).toBe(0);
+    expect(await db.outbox.count()).toBe(0);
+  });
+});
