@@ -19,7 +19,7 @@ import type {
   SyncOp,
 } from '../shared/ops';
 import { cartStates, opStatuses, opsVersion } from '../shared/ops';
-import type { Cart, CartEntry } from '../shared/reducer';
+import type { Cart } from '../shared/reducer';
 import { applyOp } from '../shared/reducer';
 import type { UnitId } from '../shared/units';
 import { units } from '../shared/units';
@@ -31,13 +31,14 @@ import {
   notifyLocalData,
   readCart,
   readSession,
-  recordCartTimes,
   writeCart,
   writeCatalog,
   writeMembers,
   writePurchaseCounts,
   writeSetting,
   type CatalogRow,
+  type ClientCart,
+  type ClientCartEntry,
   type OutboxRow,
   type Session,
 } from './db';
@@ -68,7 +69,7 @@ interface SnapshotItem {
 }
 
 interface Snapshot {
-  readonly cart: readonly CartEntry[];
+  readonly cart: readonly ClientCartEntry[];
   readonly members: readonly SnapshotMember[];
   readonly catalog: {
     readonly categories: readonly SnapshotCategory[];
@@ -160,15 +161,13 @@ export async function submitOp(draft: OpDraft): Promise<void> {
   }
 
   const op = withEnvelope(draft, session.memberId);
-  await db.transaction('rw', [db.cart, db.outbox, db.settings, db.cartTimes], async () => {
+  await db.transaction('rw', [db.cart, db.outbox, db.settings], async () => {
     // A 401 may have cleared this phone while the tap was queued; write nothing.
     if ((await getSetting('token')) === undefined) {
       return;
     }
     const current = await readCart();
-    const applied = applyOp(current, op);
-    await writeCart(applied.cart);
-    await recordCartTimes(current, applied.cart);
+    await writeCart(applyCartOp(current, op, Date.now()));
     await db.outbox.add({ opId: op.op_id, status: 'pending', op, queuedAt: Date.now() });
   });
   notifyLocalData();
@@ -473,15 +472,7 @@ async function mergeResponse(body: SyncResponse, sentToken: string): Promise<voi
 
   await db.transaction(
     'rw',
-    [
-      db.cart,
-      db.members,
-      db.catalogOverrides,
-      db.outbox,
-      db.settings,
-      db.purchaseCounts,
-      db.cartTimes,
-    ],
+    [db.cart, db.members, db.catalogOverrides, db.outbox, db.settings, db.purchaseCounts],
     async () => {
       if ((await getSetting('token')) !== sentToken) {
         return;
@@ -504,10 +495,8 @@ async function writeServerTables(
   snapshot: Snapshot,
   remaining: readonly OutboxRow[],
 ): Promise<void> {
-  const previous = await readCart();
   const next = cartWithOutbox(snapshot, remaining);
   await writeCart(next);
-  await recordCartTimes(previous, next);
   await writeMembers(snapshot.members.map(({ id, name }) => ({ id, name })));
   await writeCatalog(catalogRows(snapshot));
   await writePurchaseCounts(snapshot.purchaseCounts.map(({ item, count }) => ({ item, count })));
@@ -524,16 +513,35 @@ async function settleOutbox(
   await markAllPending();
 }
 
-function cartWithOutbox(snapshot: Snapshot, outbox: readonly OutboxRow[]): Cart {
-  let cart: Cart = new Map(
+function cartWithOutbox(snapshot: Snapshot, outbox: readonly OutboxRow[]): ClientCart {
+  let cart: ClientCart = new Map(
     snapshot.cart.map((entry) => [entry.item, { ...entry, contributors: [...entry.contributors] }]),
   );
   for (const row of outbox) {
     if (isCartOp(row.op)) {
-      cart = applyOp(cart, row.op).cart;
+      // A new entry that only exists in the outbox keeps the time it was
+      // queued; an entry already in the snapshot keeps the server's time.
+      cart = applyCartOp(cart, row.op, row.queuedAt);
     }
   }
   return cart;
+}
+
+function applyCartOp(cart: ClientCart, op: CartOp, now: number): ClientCart {
+  return withAddedTimes(cart, applyOp(cart, op).cart, now);
+}
+
+/**
+ * The shared reducer only owns Cart fields, so a newly created entry comes back
+ * without `addedAt`. Existing entries keep the server's value; a brand-new
+ * optimistic entry uses local time until the next snapshot replaces it.
+ */
+function withAddedTimes(previous: ClientCart, next: Cart, now: number): ClientCart {
+  const timed = new Map<string, ClientCartEntry>();
+  for (const [item, entry] of next) {
+    timed.set(item, { ...entry, addedAt: previous.get(item)?.addedAt ?? now });
+  }
+  return timed;
 }
 
 const cartOpTypes = ['add', 'set_state', 'set_note', 'set_unit', 'remove', 'finish_trip'] as const;
@@ -621,7 +629,7 @@ function parsePurchaseCount(raw: unknown): SnapshotPurchaseCount {
   return { item: row.item, count: row.count };
 }
 
-function parseEntry(raw: unknown): CartEntry {
+function parseEntry(raw: unknown): ClientCartEntry {
   const entry = requireRecord(raw);
   if (
     typeof entry.item !== 'string' ||
@@ -629,7 +637,8 @@ function parseEntry(raw: unknown): CartEntry {
     !isUnit(entry.unit) ||
     typeof entry.note !== 'string' ||
     !isCartState(entry.state) ||
-    !isStringArray(entry.contributors)
+    !isStringArray(entry.contributors) ||
+    !isInteger(entry.addedAt)
   ) {
     throw new InvalidResponseError();
   }
@@ -641,6 +650,7 @@ function parseEntry(raw: unknown): CartEntry {
     note: entry.note,
     state: entry.state,
     contributors: entry.contributors,
+    addedAt: entry.addedAt,
   };
 }
 

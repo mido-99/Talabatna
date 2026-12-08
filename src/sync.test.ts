@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { AddOp } from '../shared/ops';
 import {
   clearLocalData,
   db,
@@ -43,6 +44,7 @@ function snapshotWithTomato(
         note: '',
         state: 'needed',
         contributors: [session.memberId],
+        addedAt: 1,
       },
     ],
     members: [{ id: session.memberId, name: session.memberName }],
@@ -128,6 +130,7 @@ describe('sync client', () => {
     await client.syncNow();
 
     expect((await db.cart.get('tomato'))?.qtySteps).toBe(7);
+    expect((await db.cart.get('tomato'))?.addedAt).toBe(1);
     const outbox = await db.outbox.toArray();
     expect(outbox).toHaveLength(1);
     expect(outbox[0]?.op).toEqual(
@@ -135,6 +138,39 @@ describe('sync client', () => {
     );
     expect(outbox[0]?.status).toBe('pending');
     expect(await getSetting('version')).toBe(9);
+  });
+
+  it('replayed optimistic adds keep their queued time', async () => {
+    const queuedAt = 1_234;
+    const op: AddOp = {
+      v: 1,
+      op_id: 'ghost-op',
+      actor: session.memberId,
+      type: 'add',
+      item: 'ghost',
+      unit: 'kilo',
+      deltaSteps: 1,
+    };
+    await db.outbox.add({ opId: op.op_id, status: 'pending', op, queuedAt });
+
+    const fakeFetch: typeof fetch = async () =>
+      jsonResponse(200, {
+        apiVersion: 1,
+        version: 7,
+        ops: [],
+        snapshot: {
+          cart: [],
+          members: [],
+          catalog: { categories: [], items: [] },
+          purchaseCounts: [],
+        },
+      });
+    const client = createSyncClient({ fetch: fakeFetch });
+
+    await client.syncNow();
+
+    expect((await db.cart.get('ghost'))?.addedAt).toBe(queuedAt);
+    expect(await db.outbox.count()).toBe(1);
   });
 
   it('a dropped ack with an unchanged version reverts the optimistic cart row', async () => {

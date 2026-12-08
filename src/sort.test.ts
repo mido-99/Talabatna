@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogSeed } from '../shared/catalog';
 import type { CartState } from '../shared/ops';
-import type { Cart, CartEntry } from '../shared/reducer';
 import { buildCatalogView } from './catalogView';
+import type { ClientCart, ClientCartEntry } from './db';
 import { arrangeCart } from './sort';
 
 const seed: CatalogSeed = {
@@ -18,11 +18,19 @@ const seed: CatalogSeed = {
   ],
 };
 
-function entry(item: string, state: CartState = 'needed'): CartEntry {
-  return { item, qtySteps: 1, unit: 'kilo', note: '', state, contributors: ['member-1'] };
+function entry(item: string, state: CartState = 'needed', addedAt = 0): ClientCartEntry {
+  return {
+    item,
+    qtySteps: 1,
+    unit: 'kilo',
+    note: '',
+    state,
+    contributors: ['member-1'],
+    addedAt,
+  };
 }
 
-function cartOf(...entries: readonly CartEntry[]): Cart {
+function cartOf(...entries: readonly ClientCartEntry[]): ClientCart {
   return new Map(entries.map((cartEntry) => [cartEntry.item, cartEntry]));
 }
 
@@ -35,7 +43,7 @@ describe('cart arrangement', () => {
     const catalog = buildCatalogView([], seed);
     const cart = cartOf(entry('tomato'), entry('milk'), entry('cucumber'), entry('eggs'));
 
-    const arrangement = arrangeCart({ cart, catalog, sort: 'az', addedAt: new Map() });
+    const arrangement = arrangeCart({ cart, catalog, sort: 'az' });
 
     expect(arrangement.mode).toBe('flat');
     expect(arrangement.groups).toEqual([]);
@@ -51,7 +59,7 @@ describe('cart arrangement', () => {
       entry('milk'),
     );
 
-    const arrangement = arrangeCart({ cart, catalog, sort: 'category', addedAt: new Map() });
+    const arrangement = arrangeCart({ cart, catalog, sort: 'category' });
 
     expect(arrangement.mode).toBe('sections');
     expect(slugs(arrangement.groups.find((group) => group.key === 'veg')?.lines ?? [])).toEqual([
@@ -68,12 +76,27 @@ describe('cart arrangement', () => {
     const catalog = buildCatalogView([], seed);
     const cart = cartOf(entry('tomato', 'later'), entry('milk'), entry('cucumber', 'later'));
 
-    const arrangement = arrangeCart({ cart, catalog, sort: 'category', addedAt: new Map() });
+    const arrangement = arrangeCart({ cart, catalog, sort: 'category' });
     expect(slugs(arrangement.later)).toEqual(['cucumber', 'tomato']);
     expect(slugs(arrangement.groups.flatMap((group) => group.lines))).toEqual(['milk']);
 
-    const flat = arrangeCart({ cart, catalog, sort: 'az', addedAt: new Map() });
+    const flat = arrangeCart({ cart, catalog, sort: 'az' });
     expect(slugs(flat.later)).toEqual(['cucumber', 'tomato']);
     expect(slugs(flat.lines)).toEqual(['milk']);
+  });
+
+  it('last added uses server time', () => {
+    const catalog = buildCatalogView([], seed);
+    const cart = cartOf(
+      entry('tomato', 'needed', 1_000),
+      entry('milk', 'needed', 3_000),
+      entry('cucumber', 'needed', 2_000),
+    );
+
+    const last = arrangeCart({ cart, catalog, sort: 'lastAdded' });
+    expect(slugs(last.lines)).toEqual(['milk', 'cucumber', 'tomato']);
+
+    const first = arrangeCart({ cart, catalog, sort: 'firstAdded' });
+    expect(slugs(first.lines)).toEqual(['tomato', 'cucumber', 'milk']);
   });
 });

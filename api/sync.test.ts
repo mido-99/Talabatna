@@ -17,6 +17,7 @@ interface CartEntryResponse {
   readonly note: string;
   readonly state: string;
   readonly contributors: readonly string[];
+  readonly addedAt: number;
 }
 
 interface SyncResponse {
@@ -443,6 +444,20 @@ suite('POST /api/sync', () => {
     for (const id of contributorIds) {
       expect(memberIds.has(id)).toBe(true);
     }
+  });
+
+  it('snapshot carries addedAt', async () => {
+    const before = Date.now();
+    await syncBody(first.token, [addOp(first, 'tomato', 1)]);
+
+    const [entry] = await currentCart(first.token);
+    expect(Number.isInteger(entry?.addedAt)).toBe(true);
+    expect(entry?.addedAt).toBeGreaterThanOrEqual(before);
+    expect(entry?.addedAt).toBeLessThanOrEqual(Date.now());
+
+    await syncBody(second.token, [addOp(second, 'tomato', 1)]);
+    const [updated] = await currentCart(first.token);
+    expect(updated?.addedAt).toBe(entry?.addedAt);
   });
 
   it('cart op bumps version by one and a duplicate does not', async () => {

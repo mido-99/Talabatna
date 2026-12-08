@@ -1,11 +1,22 @@
 import { type FormEvent, useState } from 'react';
 import { strings } from '../../shared/strings';
-import { createFamily, errorText, joinFamily, maxMemberNameLength } from '../api';
-import { saveSession, type Session } from '../db';
+import { errorText, maxMemberNameLength } from '../api';
+import type { Session } from '../db';
 import { buildFamilyLink } from '../familyLink';
+import { createFamilyAndRememberLink, joinFamilyAndRememberLink } from '../familyLinkStorage';
 
 interface CreateScreenProps {
   readonly onJoined: (session: Session) => void;
+}
+
+/** The create step: make the Family and keep the link the screen shows next. */
+export async function submitCreateFamily(setupKey: string): Promise<string> {
+  return createFamilyAndRememberLink(setupKey);
+}
+
+/** The creator's join step: join and keep the same link. */
+export async function submitCreatorJoin(name: string, link: string): Promise<Session> {
+  return joinFamilyAndRememberLink(name, link);
 }
 
 export function CreateScreen({ onJoined }: CreateScreenProps) {
@@ -20,8 +31,8 @@ export function CreateScreen({ onJoined }: CreateScreenProps) {
     setBusy(true);
     setError(null);
     try {
-      const family = await createFamily(setupKey);
-      setCreatedLink(family.link);
+      const link = await submitCreateFamily(setupKey);
+      setCreatedLink(link);
     } catch (caught) {
       setError(errorText(caught));
     } finally {
@@ -36,8 +47,7 @@ export function CreateScreen({ onJoined }: CreateScreenProps) {
     setBusy(true);
     setError(null);
     try {
-      const session = await joinFamily(name, createdLink);
-      await saveSession(session);
+      const session = await submitCreatorJoin(name, createdLink);
       onJoined(session);
     } catch (caught) {
       setError(errorText(caught));

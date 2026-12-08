@@ -4,27 +4,22 @@ import { strings } from '../../shared/strings';
 import { maxSteps, units, type UnitId } from '../../shared/units';
 import { quantityLabel } from '../quantity';
 import { readableInk } from '../ink';
-import { contributorNames } from '../members';
 import type { CartLine } from '../sort';
+import { formatAddedAt, minuteMs } from '../relativeTime';
 import { submitOp } from '../sync';
 import { trapTab } from './focusTrap';
 
 const maxNoteLength = 200;
 
-const seenAtFormatter = new Intl.DateTimeFormat('ar-EG', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-});
-
 interface DetailSheetProps {
   readonly line: CartLine;
   readonly members: ReadonlyMap<string, string>;
-  readonly addedAt: number | undefined;
   readonly onClose: () => void;
 }
 
-export function DetailSheet({ line, members, addedAt, onClose }: DetailSheetProps) {
+export function DetailSheet({ line, members, onClose }: DetailSheetProps) {
   const { entry, item, category } = line;
+  const now = useNow();
   const [note, setNote] = useState(entry.note);
   const committedNote = useRef(entry.note);
   const noteFocused = useRef(false);
@@ -127,7 +122,10 @@ export function DetailSheet({ line, members, addedAt, onClose }: DetailSheetProp
     });
   }
 
-  const contributorNamesText = contributorNames(entry.contributors, members);
+  const contributorLines = entry.contributors.flatMap((id) => {
+    const name = members.get(id);
+    return name === undefined ? [] : [{ id, name }];
+  });
 
   return (
     <div onClick={onClose} className="fixed inset-0 z-50 flex items-end bg-black/50">
@@ -273,14 +271,20 @@ export function DetailSheet({ line, members, addedAt, onClose }: DetailSheetProp
 
         <section className="mt-5">
           <h3 className="text-base font-black">{strings.detailContributors}</h3>
-          <p className="mt-1 text-base font-semibold">
-            {contributorNamesText === '' ? strings.detailNoContributors : contributorNamesText}
-          </p>
-          {addedAt === undefined ? null : (
-            <p className="mt-1 text-sm font-semibold opacity-75">
-              {strings.detailSeenAt} {seenAtFormatter.format(addedAt)}
-            </p>
+          {contributorLines.length === 0 ? (
+            <p className="mt-1 text-base font-semibold">{strings.detailNoContributors}</p>
+          ) : (
+            <ul className="mt-1 flex flex-col gap-1">
+              {contributorLines.map((contributor) => (
+                <li key={contributor.id} className="text-base font-semibold">
+                  {strings.detailAddedBy} {contributor.name}
+                </li>
+              ))}
+            </ul>
           )}
+          <p className="mt-1 text-sm font-semibold opacity-75">
+            {strings.detailAddedAt} {formatAddedAt(entry.addedAt, now)}
+          </p>
         </section>
 
         {error === null ? null : (
@@ -291,6 +295,18 @@ export function DetailSheet({ line, members, addedAt, onClose }: DetailSheetProp
       </div>
     </div>
   );
+}
+
+/** Keeps the open sheet's relative time fresh without a per-second timer. */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), minuteMs);
+    return () => clearInterval(timer);
+  }, []);
+
+  return now;
 }
 
 interface StateButtonProps {

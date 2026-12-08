@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { Cart } from '../../shared/reducer';
 import { strings } from '../../shared/strings';
 import { Card } from '../components/Card';
 import { DetailSheet } from '../components/DetailSheet';
@@ -10,9 +9,9 @@ import {
   db,
   getSetting,
   readCart,
-  readCartTimes,
   writeSetting,
   type CartSort,
+  type ClientCart,
   type SwipeMapping,
 } from '../db';
 import { clearHighlightItem, getHighlightItem, subscribeHighlight } from '../highlight';
@@ -27,10 +26,9 @@ const highlightDuration = 1_000;
 
 interface CartData {
   readonly ready: boolean;
-  readonly cart: Cart;
+  readonly cart: ClientCart;
   readonly catalog: CatalogView;
   readonly members: ReadonlyMap<string, string>;
-  readonly addedAt: ReadonlyMap<string, number>;
   readonly sort: CartSort;
   readonly mapping: SwipeMapping;
 }
@@ -40,17 +38,15 @@ const emptyCartData: CartData = {
   cart: new Map(),
   catalog: buildCatalogView([]),
   members: new Map(),
-  addedAt: new Map(),
   sort: 'category',
   mapping: 'default',
 };
 
 async function readCartData(): Promise<CartData> {
-  const [cart, catalogRows, memberRows, addedAt, sort, mapping] = await Promise.all([
+  const [cart, catalogRows, memberRows, sort, mapping] = await Promise.all([
     readCart(),
     db.catalogOverrides.toArray(),
     db.members.toArray(),
-    readCartTimes(),
     getSetting('cartSort'),
     getSetting('swipeMapping'),
   ]);
@@ -60,7 +56,6 @@ async function readCartData(): Promise<CartData> {
     cart,
     catalog: buildCatalogView(catalogRows),
     members: new Map(memberRows.map((member) => [member.id, member.name])),
-    addedAt,
     sort: sort ?? 'category',
     mapping: mapping ?? 'default',
   };
@@ -84,7 +79,6 @@ export function CartPage({ onGoToAdd }: CartPageProps) {
         cart: cartData.cart,
         catalog: cartData.catalog,
         sort: cartData.sort,
-        addedAt: cartData.addedAt,
       }),
     [cartData],
   );
@@ -232,7 +226,6 @@ export function CartPage({ onGoToAdd }: CartPageProps) {
           key={selectedLine.item.slug}
           line={selectedLine}
           members={cartData.members}
-          addedAt={cartData.addedAt.get(selectedLine.item.slug)}
           onClose={() => setSelected(null)}
         />
       )}
@@ -298,7 +291,7 @@ function EmptyCart({ onGoToAdd }: { readonly onGoToAdd: () => void }) {
   );
 }
 
-function countState(cart: Cart, state: CartLine['entry']['state']): number {
+function countState(cart: ClientCart, state: CartLine['entry']['state']): number {
   let count = 0;
   for (const entry of cart.values()) {
     if (entry.state === state) {

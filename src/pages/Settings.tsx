@@ -27,11 +27,18 @@ import {
   type Theme,
 } from '../db';
 import { buildFamilyLink } from '../familyLink';
+import { regenerateAndRememberLink } from '../familyLinkStorage';
 import { submitCatalogOp } from '../sync';
 import { useLiveData } from '../useLiveData';
 import { NotificationSetting } from './NotificationSetting';
 import { CatalogManager } from './SettingsCatalog';
-import { ChoiceGroup, MembersList, SettingsRow, SettingsSection } from './SettingsRows';
+import {
+  ChoiceGroup,
+  FamilyLinkPanel,
+  MembersList,
+  SettingsRow,
+  SettingsSection,
+} from './SettingsRows';
 import { canLeaveFamily, canRemoveMember, cleanMemberName } from './settingsRules';
 
 const themeChoices: readonly { readonly id: Theme; readonly label: string }[] = [
@@ -64,6 +71,7 @@ interface SettingsData {
   readonly sort: CartSort;
   readonly members: readonly MemberRow[];
   readonly catalogRows: readonly CatalogRow[];
+  readonly savedLink: string | null;
 }
 
 const emptySettingsData: SettingsData = {
@@ -73,15 +81,17 @@ const emptySettingsData: SettingsData = {
   sort: 'category',
   members: [],
   catalogRows: [],
+  savedLink: null,
 };
 
 async function readSettingsData(): Promise<SettingsData> {
-  const [session, swipe, sort, members, catalogRows] = await Promise.all([
+  const [session, swipe, sort, members, catalogRows, savedLink] = await Promise.all([
     readSession(),
     getSetting('swipeMapping'),
     getSetting('cartSort'),
     db.members.toArray(),
     db.catalogOverrides.toArray(),
+    getSetting('familyLinkSecret'),
   ]);
 
   return {
@@ -91,6 +101,7 @@ async function readSettingsData(): Promise<SettingsData> {
     sort: sort ?? 'category',
     members,
     catalogRows,
+    savedLink: savedLink ?? null,
   };
 }
 
@@ -338,10 +349,11 @@ export function SettingsPage({
     setLinkBusy(true);
     setLinkError(null);
     try {
-      const secret = await regenerateFamilyLink(session.token);
+      const secret = await regenerateAndRememberLink(session.token, regenerateFamilyLink);
       setLinkSecret(secret);
       setConfirmingLink(false);
       setLinkStatus(null);
+      notifyLocalData();
     } catch (caught) {
       if (await handleUnauthorized(caught)) {
         return;
@@ -362,7 +374,8 @@ export function SettingsPage({
     requestAnimationFrame(() => leaveButtonRef.current?.focus());
   }
 
-  const linkUrl = linkSecret === null ? null : buildFamilyLink(linkSecret);
+  const linkSecretShown = linkSecret ?? data.savedLink;
+  const linkUrl = linkSecretShown === null ? null : buildFamilyLink(linkSecretShown);
 
   async function shareLink(): Promise<void> {
     if (linkUrl === null) {
@@ -379,15 +392,21 @@ export function SettingsPage({
       }
     }
 
-    const clipboard: Clipboard | undefined = navigator.clipboard;
-    if (clipboard !== undefined) {
-      try {
-        await clipboard.writeText(linkUrl);
-        setLinkStatus(strings.settingsLinkCopied);
-        return;
-      } catch {
-        // Fall through to the selectable input.
-      }
+    if (await writeClipboard(linkUrl)) {
+      setLinkStatus(strings.settingsLinkCopied);
+      return;
+    }
+    linkInputRef.current?.select();
+    setLinkStatus(strings.settingsLinkSelect);
+  }
+
+  async function copyLink(): Promise<void> {
+    if (linkUrl === null) {
+      return;
+    }
+    if (await writeClipboard(linkUrl)) {
+      setLinkStatus(strings.settingsLinkCopied);
+      return;
     }
     linkInputRef.current?.select();
     setLinkStatus(strings.settingsLinkSelect);
@@ -588,73 +607,25 @@ export function SettingsPage({
                 icon="🔗"
                 label={strings.settingsLink}
                 color={familyColor}
-                hint={linkSecret === null ? strings.settingsLinkHint : undefined}
+                hint={linkUrl === null ? strings.settingsLinkHint : undefined}
               >
-                {linkSecret === null ? (
-                  confirmingLink ? (
-                    <LinkConfirm
-                      busy={linkBusy}
-                      onCancel={cancelLinkConfirm}
-                      onConfirm={() => void confirmShowLink()}
-                    />
-                  ) : (
-                    <button
-                      ref={linkShowRef}
-                      type="button"
-                      onClick={() => {
-                        setLinkError(null);
-                        setConfirmingLink(true);
-                      }}
-                      className="min-h-12 w-full rounded-xl border-2 border-[#1f7a4d] px-4 text-base font-bold text-[#1f7a4d] dark:border-[#7dd3a8] dark:text-[#7dd3a8]"
-                    >
-                      {strings.settingsLinkShow}
-                    </button>
-                  )
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    <input
-                      ref={linkInputRef}
-                      readOnly
-                      dir="ltr"
-                      value={linkUrl ?? ''}
-                      aria-label={strings.familyLink}
-                      onFocus={(event) => event.currentTarget.select()}
-                      className="min-h-12 w-full rounded-xl border-2 border-[#1f7a4d]/40 bg-white px-3 text-sm font-semibold dark:bg-[#101733]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => void shareLink()}
-                      className="min-h-12 w-full rounded-xl bg-[#1f7a4d] px-4 text-base font-black text-[#f7f1e3]"
-                    >
-                      {strings.settingsLinkShare}
-                    </button>
-                    {linkStatus === null ? null : (
-                      <p role="status" className="text-sm font-bold">
-                        {linkStatus}
-                      </p>
-                    )}
-                    {confirmingLink ? (
-                      <LinkConfirm
-                        busy={linkBusy}
-                        onCancel={cancelLinkConfirm}
-                        onConfirm={() => void confirmShowLink()}
-                      />
-                    ) : (
-                      <button
-                        ref={linkShowRef}
-                        type="button"
-                        onClick={() => {
-                          setLinkStatus(null);
-                          setLinkError(null);
-                          setConfirmingLink(true);
-                        }}
-                        className="min-h-12 w-full rounded-xl border-2 border-[#1f7a4d] px-4 text-base font-bold text-[#1f7a4d] dark:border-[#7dd3a8] dark:text-[#7dd3a8]"
-                      >
-                        {strings.settingsLinkShow}
-                      </button>
-                    )}
-                  </div>
-                )}
+                <FamilyLinkPanel
+                  linkUrl={linkUrl}
+                  confirming={confirmingLink}
+                  busy={linkBusy}
+                  status={linkStatus}
+                  onShare={() => void shareLink()}
+                  onCopy={() => void copyLink()}
+                  onAskRegenerate={() => {
+                    setLinkStatus(null);
+                    setLinkError(null);
+                    setConfirmingLink(true);
+                  }}
+                  onCancelRegenerate={cancelLinkConfirm}
+                  onConfirmRegenerate={() => void confirmShowLink()}
+                  inputRef={linkInputRef}
+                  regenerateRef={linkShowRef}
+                />
                 {linkError === null ? null : (
                   <p role="alert" className="text-sm font-bold text-[#b3261e] dark:text-[#f2a19b]">
                     {linkError}
@@ -725,34 +696,16 @@ export function SettingsPage({
   );
 }
 
-interface LinkConfirmProps {
-  readonly busy: boolean;
-  readonly onCancel: () => void;
-  readonly onConfirm: () => void;
-}
-
-function LinkConfirm({ busy, onCancel, onConfirm }: LinkConfirmProps) {
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm font-bold">{strings.settingsLinkWarning}</p>
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          autoFocus
-          onClick={onCancel}
-          className="min-h-12 rounded-xl bg-white px-4 text-base font-bold dark:bg-[#101733]"
-        >
-          {strings.settingsLinkCancel}
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onConfirm}
-          className="min-h-12 rounded-xl bg-[#b3261e] px-4 text-base font-bold text-[#f7f1e3] disabled:opacity-50"
-        >
-          {strings.settingsLinkConfirm}
-        </button>
-      </div>
-    </div>
-  );
+/** Writes the link without logging it; false falls back to a selectable input. */
+async function writeClipboard(text: string): Promise<boolean> {
+  const clipboard: Clipboard | undefined = navigator.clipboard;
+  if (clipboard === undefined) {
+    return false;
+  }
+  try {
+    await clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
 }

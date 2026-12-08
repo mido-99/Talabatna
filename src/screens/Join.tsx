@@ -1,12 +1,18 @@
 import { type FormEvent, useState } from 'react';
 import { strings } from '../../shared/strings';
-import { errorText, joinFamily, maxMemberNameLength } from '../api';
-import { saveSession, type Session } from '../db';
+import { errorText, maxMemberNameLength } from '../api';
+import type { Session } from '../db';
 import { removeFamilyLinkFromUrl } from '../familyLink';
+import { joinFamilyAndRememberLink } from '../familyLinkStorage';
 
 interface JoinScreenProps {
   readonly link: string;
   readonly onJoined: (session: Session) => void;
+}
+
+/** The join step: join and keep the link this phone opened. */
+export async function submitJoinFamily(name: string, link: string): Promise<Session> {
+  return joinFamilyAndRememberLink(name, link);
 }
 
 export function JoinScreen({ link, onJoined }: JoinScreenProps) {
@@ -19,9 +25,8 @@ export function JoinScreen({ link, onJoined }: JoinScreenProps) {
     setBusy(true);
     setError(null);
     try {
-      const session = await joinFamily(name, link);
+      const session = await submitJoinFamily(name, link);
       removeFamilyLinkFromUrl();
-      await saveSession(session);
       onJoined(session);
     } catch (caught) {
       setError(errorText(caught));

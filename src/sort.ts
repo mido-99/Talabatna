@@ -1,11 +1,10 @@
 import { fold } from '../shared/fold';
-import type { Cart, CartEntry } from '../shared/reducer';
 import type { CatalogView, CategoryView, ItemView } from './catalogView';
-import type { CartSort } from './db';
+import type { CartSort, ClientCart, ClientCartEntry } from './db';
 
 export interface CartLine {
   readonly item: ItemView;
-  readonly entry: CartEntry;
+  readonly entry: ClientCartEntry;
   readonly category: CategoryView;
 }
 
@@ -24,10 +23,9 @@ export interface CartArrangement {
 }
 
 export interface ArrangeOptions {
-  readonly cart: Cart;
+  readonly cart: ClientCart;
   readonly catalog: CatalogView;
   readonly sort: CartSort;
-  readonly addedAt: ReadonlyMap<string, number>;
 }
 
 /**
@@ -36,7 +34,7 @@ export interface ArrangeOptions {
  * list for its own collapsed section in both modes.
  */
 export function arrangeCart(options: ArrangeOptions): CartArrangement {
-  const { cart, catalog, sort, addedAt } = options;
+  const { cart, catalog, sort } = options;
   const categoriesBySlug = new Map(catalog.categories.map((category) => [category.slug, category]));
   const active: CartLine[] = [];
   const later: CartLine[] = [];
@@ -58,11 +56,11 @@ export function arrangeCart(options: ArrangeOptions): CartArrangement {
   if (sort === 'category') {
     return { mode: 'sections', groups: groupByCategory(active), lines: [], later };
   }
-  return { mode: 'flat', groups: [], lines: flatList(active, sort, addedAt), later };
+  return { mode: 'flat', groups: [], lines: flatList(active, sort), later };
 }
 
 function toLine(
-  entry: CartEntry,
+  entry: ClientCartEntry,
   catalog: CatalogView,
   categoriesBySlug: ReadonlyMap<string, CategoryView>,
 ): CartLine | null {
@@ -106,37 +104,28 @@ function sinkBought(lines: readonly CartLine[]): CartLine[] {
   return [...needed, ...bought];
 }
 
-function flatList(
-  lines: readonly CartLine[],
-  sort: CartSort,
-  addedAt: ReadonlyMap<string, number>,
-): CartLine[] {
-  const sorted = [...lines].sort((first, second) => compareLines(first, second, sort, addedAt));
+function flatList(lines: readonly CartLine[], sort: CartSort): CartLine[] {
+  const sorted = [...lines].sort((first, second) => compareLines(first, second, sort));
   return [
     ...sorted.filter((line) => line.entry.state !== 'bought'),
     ...sorted.filter((line) => line.entry.state === 'bought'),
   ];
 }
 
-function compareLines(
-  first: CartLine,
-  second: CartLine,
-  sort: CartSort,
-  addedAt: ReadonlyMap<string, number>,
-): number {
+function compareLines(first: CartLine, second: CartLine, sort: CartSort): number {
   switch (sort) {
     case 'lastAdded':
-      return timeOf(second, addedAt) - timeOf(first, addedAt) || compareByName(first, second);
+      return timeOf(second) - timeOf(first) || compareByName(first, second);
     case 'firstAdded':
-      return timeOf(first, addedAt) - timeOf(second, addedAt) || compareByName(first, second);
+      return timeOf(first) - timeOf(second) || compareByName(first, second);
     case 'category':
     case 'az':
       return compareByName(first, second);
   }
 }
 
-function timeOf(line: CartLine, addedAt: ReadonlyMap<string, number>): number {
-  return addedAt.get(line.item.slug) ?? 0;
+function timeOf(line: CartLine): number {
+  return line.entry.addedAt;
 }
 
 function compareByName(first: CartLine, second: CartLine): number {

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { strings } from '../../shared/strings';
 import type { MemberSummary } from '../api';
 import { readableInk } from '../ink';
@@ -102,6 +102,133 @@ export function ChoiceGroup<T extends string>({
           {choice.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+interface FamilyLinkPanelProps {
+  readonly linkUrl: string | null;
+  readonly confirming: boolean;
+  readonly busy: boolean;
+  readonly status: string | null;
+  readonly onShare: () => void;
+  readonly onCopy: () => void;
+  readonly onAskRegenerate: () => void;
+  readonly onCancelRegenerate: () => void;
+  readonly onConfirmRegenerate: () => void;
+  readonly inputRef: RefObject<HTMLInputElement | null>;
+  readonly regenerateRef: RefObject<HTMLButtonElement | null>;
+}
+
+/**
+ * The saved Family link, or the rotate-and-show fallback for a phone that
+ * joined before the link was kept locally. The old warning only appears after
+ * the Member deliberately asks for a new link.
+ */
+export function FamilyLinkPanel({
+  linkUrl,
+  confirming,
+  busy,
+  status,
+  onShare,
+  onCopy,
+  onAskRegenerate,
+  onCancelRegenerate,
+  onConfirmRegenerate,
+  inputRef,
+  regenerateRef,
+}: FamilyLinkPanelProps) {
+  if (linkUrl === null) {
+    return confirming ? (
+      <LinkConfirm busy={busy} onCancel={onCancelRegenerate} onConfirm={onConfirmRegenerate} />
+    ) : (
+      <button
+        ref={regenerateRef}
+        type="button"
+        onClick={onAskRegenerate}
+        className="min-h-12 w-full rounded-xl border-2 border-[#1f7a4d] px-4 text-base font-bold text-[#1f7a4d] dark:border-[#7dd3a8] dark:text-[#7dd3a8]"
+      >
+        {strings.settingsLinkShow}
+      </button>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <input
+        ref={inputRef}
+        readOnly
+        dir="ltr"
+        value={linkUrl}
+        aria-label={strings.familyLink}
+        onFocus={(event) => event.currentTarget.select()}
+        className="min-h-12 w-full rounded-xl border-2 border-[#1f7a4d]/40 bg-white px-3 text-sm font-semibold dark:bg-[#101733]"
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={onShare}
+          className="min-h-12 rounded-xl bg-[#1f7a4d] px-4 text-base font-black text-[#f7f1e3]"
+        >
+          {strings.settingsLinkShare}
+        </button>
+        <button
+          type="button"
+          onClick={onCopy}
+          className="min-h-12 rounded-xl border-2 border-[#1f7a4d] px-4 text-base font-bold text-[#1f7a4d] dark:border-[#7dd3a8] dark:text-[#7dd3a8]"
+        >
+          {strings.settingsLinkCopy}
+        </button>
+      </div>
+      {status === null ? null : (
+        <p role="status" className="text-sm font-bold">
+          {status}
+        </p>
+      )}
+      {confirming ? (
+        <LinkConfirm busy={busy} onCancel={onCancelRegenerate} onConfirm={onConfirmRegenerate} />
+      ) : (
+        <button
+          ref={regenerateRef}
+          type="button"
+          onClick={onAskRegenerate}
+          className="min-h-12 w-full rounded-xl border-2 border-[#1f7a4d] px-4 text-base font-bold text-[#1f7a4d] dark:border-[#7dd3a8] dark:text-[#7dd3a8]"
+        >
+          {strings.settingsLinkMakeNew}
+        </button>
+      )}
+    </div>
+  );
+}
+
+interface LinkConfirmProps {
+  readonly busy: boolean;
+  readonly onCancel: () => void;
+  readonly onConfirm: () => void;
+}
+
+function LinkConfirm({ busy, onCancel, onConfirm }: LinkConfirmProps) {
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm font-bold">{strings.settingsLinkWarning}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          autoFocus
+          onClick={onCancel}
+          className="min-h-12 rounded-xl bg-white px-4 text-base font-bold dark:bg-[#101733]"
+        >
+          {strings.settingsLinkCancel}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onConfirm}
+          className="min-h-12 rounded-xl bg-[#b3261e] px-4 text-base font-bold text-[#f7f1e3] disabled:opacity-50"
+        >
+          {strings.settingsLinkConfirm}
+        </button>
+      </div>
     </div>
   );
 }

@@ -28,6 +28,23 @@ test('a name edit shows on the other phone after sync', async ({ browser, phones
   });
 });
 
+test('a joined phone sees the saved Family link without regenerating', async ({
+  browser,
+  phones,
+}) => {
+  const first = await phones.open(browser);
+  const { link } = await createFamily(first.page, ownerName);
+  const second = await phones.open(browser);
+  await joinFamily(second.page, link, guestName);
+
+  const settings = await openSettings(second.page);
+  await expect(settings.getByLabel(strings.familyLink)).toHaveValue(link);
+  await expect(
+    settings.getByRole('button', { name: strings.settingsLinkShare, exact: true }),
+  ).toBeVisible();
+  await expect(settings.getByText(strings.settingsLinkWarning)).toHaveCount(0);
+});
+
 test('removing a Member signs that phone out to the Create screen', async ({ browser, phones }) => {
   const first = await phones.open(browser);
   const { link } = await createFamily(first.page, ownerName);

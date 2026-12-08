@@ -41,8 +41,13 @@ export interface SnapshotPurchaseCount {
   readonly count: number;
 }
 
+/** A Cart entry plus the server's `created_at` as epoch milliseconds. */
+export interface SnapshotCartEntry extends CartEntry {
+  readonly addedAt: number;
+}
+
 export interface Snapshot {
-  readonly cart: readonly CartEntry[];
+  readonly cart: readonly SnapshotCartEntry[];
   readonly members: readonly SnapshotMember[];
   readonly catalog: {
     readonly categories: readonly SnapshotCategory[];
@@ -129,6 +134,7 @@ interface EntryRow {
   readonly unit: string;
   readonly note: string;
   readonly state: string;
+  readonly createdAt: Date;
 }
 
 interface ContributorRow {
@@ -145,6 +151,7 @@ async function readEntries(transaction: Transaction): Promise<EntryRow[]> {
       unit: cartEntry.unit,
       note: cartEntry.note,
       state: cartEntry.state,
+      createdAt: cartEntry.createdAt,
     })
     .from(cartEntry)
     .innerJoin(catalogItem, eq(cartEntry.itemId, catalogItem.id))
@@ -211,7 +218,7 @@ async function readItems(transaction: Transaction): Promise<SnapshotItem[]> {
 function groupContributors(
   entries: readonly EntryRow[],
   contributors: readonly ContributorRow[],
-): CartEntry[] {
+): SnapshotCartEntry[] {
   const byEntry = new Map<string, string[]>();
   for (const contributor of contributors) {
     const list = byEntry.get(contributor.entryId);
@@ -229,5 +236,6 @@ function groupContributors(
     note: entry.note,
     state: entry.state as CartState,
     contributors: byEntry.get(entry.entryId) ?? [],
+    addedAt: entry.createdAt.getTime(),
   }));
 }

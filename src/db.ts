@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { CartState, SyncOp } from '../shared/ops';
-import type { Cart, CartEntry } from '../shared/reducer';
+import type { CartEntry } from '../shared/reducer';
 import type { UnitId } from '../shared/units';
 
 export type Theme = 'system' | 'light' | 'dark';
@@ -9,6 +9,13 @@ export type SwipeMapping = 'default' | 'flipped';
 
 export type CartSort = 'category' | 'lastAdded' | 'firstAdded' | 'az';
 
+/** A Cart entry plus the time the server says it was added. */
+export interface ClientCartEntry extends CartEntry {
+  readonly addedAt: number;
+}
+
+export type ClientCart = ReadonlyMap<string, ClientCartEntry>;
+
 export interface CartRow {
   item: string;
   qtySteps: number;
@@ -16,6 +23,7 @@ export interface CartRow {
   note: string;
   state: CartState;
   contributors: string[];
+  addedAt: number;
 }
 
 export interface MemberRow {
@@ -64,6 +72,7 @@ export interface Settings {
   version: number;
   swipeMapping: SwipeMapping;
   cartSort: CartSort;
+  familyLinkSecret: string;
 }
 
 export interface SettingRow {
@@ -76,15 +85,6 @@ export interface PurchaseCountRow {
   count: number;
   /** Position in the server's ranking (count, then most recent), 0 first. */
   rank: number;
-}
-
-/**
- * When this phone first saw a Cart entry. The server snapshot carries no
- * entry timestamp, so the added-at sorts can only be phone-relative.
- */
-export interface CartTimeRow {
-  item: string;
-  addedAt: number;
 }
 
 export interface Session {
@@ -100,7 +100,6 @@ const db = new Dexie('talabatna') as Dexie & {
   outbox: EntityTable<OutboxRow, 'seq'>;
   settings: EntityTable<SettingRow, 'key'>;
   purchaseCounts: EntityTable<PurchaseCountRow, 'item'>;
-  cartTimes: EntityTable<CartTimeRow, 'item'>;
 };
 
 db.version(1).stores({
@@ -116,9 +115,29 @@ db.version(2).stores({
   purchaseCounts: 'item',
 });
 
+// Kept so a phone already on version 3 can upgrade through the same history.
 db.version(3).stores({
   cartTimes: 'item',
 });
+
+// Version 4 replaces the per-phone observation times with the server's added
+// time, stored on each Cart row.
+db.version(4)
+  .stores({ cartTimes: null })
+  .upgrade(async (transaction) => {
+    const previousTimes = new Map(
+      (
+        await transaction.table<{ item: string; addedAt: number }, string>('cartTimes').toArray()
+      ).map((row) => [row.item, row.addedAt]),
+    );
+    const now = Date.now();
+    await transaction
+      .table<CartRow, string>('cart')
+      .toCollection()
+      .modify((row) => {
+        row.addedAt = previousTimes.get(row.item) ?? now;
+      });
+  });
 
 export { db };
 
@@ -158,13 +177,17 @@ export async function writeSetting<K extends keyof Settings>(
   await db.settings.put({ key, value });
 }
 
-export async function saveSession(session: Session): Promise<void> {
+export async function saveSession(session: Session, familyLinkSecret?: string): Promise<void> {
   await db.transaction('rw', db.settings, async () => {
-    await db.settings.bulkPut([
+    const rows: SettingRow[] = [
       { key: 'token', value: session.token },
       { key: 'memberId', value: session.memberId },
       { key: 'memberName', value: session.memberName },
-    ]);
+    ];
+    if (familyLinkSecret !== undefined) {
+      rows.push({ key: 'familyLinkSecret', value: familyLinkSecret });
+    }
+    await db.settings.bulkPut(rows);
   });
 }
 
@@ -185,12 +208,12 @@ export async function readSession(): Promise<Session | null> {
   return { token: token.value, memberId: memberId.value, memberName: memberName.value };
 }
 
-export async function readCart(): Promise<Cart> {
+export async function readCart(): Promise<ClientCart> {
   const rows = await db.cart.toArray();
   return new Map(rows.map((row) => [row.item, entryFromRow(row)]));
 }
 
-export async function writeCart(cart: Cart): Promise<void> {
+export async function writeCart(cart: ClientCart): Promise<void> {
   await db.cart.clear();
   const rows = [...cart.values()].map(rowFromEntry);
   if (rows.length > 0) {
@@ -207,28 +230,6 @@ export async function writePurchaseCounts(
   }
 }
 
-export async function readCartTimes(): Promise<ReadonlyMap<string, number>> {
-  const rows = await db.cartTimes.toArray();
-  return new Map(rows.map((row) => [row.item, row.addedAt]));
-}
-
-export async function recordCartTimes(previous: Cart, next: Cart): Promise<void> {
-  const now = Date.now();
-  const fresh = [...next.keys()]
-    .filter((item) => !previous.has(item))
-    .map((item, index) => ({ item, addedAt: now + index }));
-  if (fresh.length > 0) {
-    await db.cartTimes.bulkPut(fresh);
-  }
-
-  const stale = (await db.cartTimes.toArray())
-    .map((row) => row.item)
-    .filter((item) => !next.has(item));
-  if (stale.length > 0) {
-    await db.cartTimes.bulkDelete(stale);
-  }
-}
-
 export async function writeMembers(members: readonly MemberRow[]): Promise<void> {
   await db.members.clear();
   await db.members.bulkPut([...members]);
@@ -242,15 +243,7 @@ export async function writeCatalog(rows: readonly CatalogRow[]): Promise<void> {
 export async function clearLocalData(): Promise<void> {
   await db.transaction(
     'rw',
-    [
-      db.cart,
-      db.members,
-      db.catalogOverrides,
-      db.outbox,
-      db.settings,
-      db.purchaseCounts,
-      db.cartTimes,
-    ],
+    [db.cart, db.members, db.catalogOverrides, db.outbox, db.settings, db.purchaseCounts],
     async () => {
       await Promise.all([
         db.cart.clear(),
@@ -259,14 +252,13 @@ export async function clearLocalData(): Promise<void> {
         db.outbox.clear(),
         db.settings.clear(),
         db.purchaseCounts.clear(),
-        db.cartTimes.clear(),
       ]);
     },
   );
   notifyLocalData();
 }
 
-function entryFromRow(row: CartRow): CartEntry {
+function entryFromRow(row: CartRow): ClientCartEntry {
   return {
     item: row.item,
     qtySteps: row.qtySteps,
@@ -274,10 +266,11 @@ function entryFromRow(row: CartRow): CartEntry {
     note: row.note,
     state: row.state,
     contributors: row.contributors,
+    addedAt: row.addedAt,
   };
 }
 
-function rowFromEntry(entry: CartEntry): CartRow {
+function rowFromEntry(entry: ClientCartEntry): CartRow {
   return {
     item: entry.item,
     qtySteps: entry.qtySteps,
@@ -285,5 +278,6 @@ function rowFromEntry(entry: CartEntry): CartRow {
     note: entry.note,
     state: entry.state,
     contributors: [...entry.contributors],
+    addedAt: entry.addedAt,
   };
 }
