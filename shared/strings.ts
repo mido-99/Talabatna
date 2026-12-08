@@ -1,4 +1,18 @@
 export const strings = {
   appName: 'طلباتنا',
   greeting: 'أهلاً وسهلاً',
+  arabicDigits: '٠١٢٣٤٥٦٧٨٩',
+  unitKilo: 'كيلو',
+  unitCount: 'عدد',
+  unitBox: 'علبة',
+  unitBottle: 'زجاجة',
+  unitBag: 'كيس',
+  unitBunch: 'ربطة',
+  unitLiter: 'لتر',
+  qtyQuarter: 'ربع',
+  qtyHalf: 'نص',
+  qtyThreeQuarters: '٣ ربع',
+  qtyAndQuarter: 'وربع',
+  qtyAndHalf: 'ونص',
+  qtyAndThreeQuarters: 'و٣ ربع',
 } as const;
