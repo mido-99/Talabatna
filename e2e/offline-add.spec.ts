@@ -25,22 +25,22 @@ test('an add made offline reaches the server exactly once after reconnecting', a
 
   // The optimistic Cart reads IndexedDB only, so it shows the item at once.
   await openTab(page, 'cart');
-  await expectCartQuantity(page, milk, 2);
+  await expectCartQuantity(page, milk, 1);
 
   await context.setOffline(false);
 
-  // One whole litre is two steps; a lost send would leave no entry, a
-  // duplicated send would show four steps instead of two.
+  // One whole litre is one step; a lost send would leave no entry, a
+  // duplicated send would show two instead of one.
   await expect
     .poll(() => serverQuantity(request, credentials.token, milk.slug), { timeout: syncTimeout })
-    .toBe(2);
+    .toBe(1);
 
   // A reload forces another full sync round: a fresh server read, a fresh
   // snapshot merge and a render. The quantity must still be two, so a late
   // duplicate ack or replay is caught even if the first poll already saw two.
   await page.reload();
-  await expectCartQuantity(page, milk, 2, syncTimeout);
+  await expectCartQuantity(page, milk, 1, syncTimeout);
   await expect
     .poll(() => serverQuantity(request, credentials.token, milk.slug), { timeout: syncTimeout })
-    .toBe(2);
+    .toBe(1);
 });

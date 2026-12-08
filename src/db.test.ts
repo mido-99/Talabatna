@@ -6,7 +6,7 @@ import { db } from './db';
 
 const databaseName = 'talabatna';
 const outboxOp: AddOp = {
-  v: 1,
+  v: 2,
   op_id: 'op-1',
   actor: 'member-1',
   type: 'add',

@@ -53,7 +53,7 @@ function applyAdd(cart: Cart, op: AddOp): ApplyOpResult {
     return { cart, status: 'dropped' };
   }
 
-  const qtySteps = clampSteps(op.unit, (entry?.qtySteps ?? 0) + op.deltaSteps);
+  const qtySteps = clampSteps((entry?.qtySteps ?? 0) + op.deltaSteps);
 
   if (qtySteps === 0) {
     return { cart: removeEntry(cart, op.item), status: 'applied' };
@@ -97,7 +97,7 @@ function applySetNote(cart: Cart, op: SetNoteOp): ApplyOpResult {
 
 function applySetUnit(cart: Cart, op: SetUnitOp): ApplyOpResult {
   const entry = cart.get(op.item);
-  const qtySteps = clampSteps(op.unit, op.qtySteps);
+  const qtySteps = clampSteps(op.qtySteps);
 
   if (qtySteps === 0) {
     return { cart: removeEntry(cart, op.item), status: 'applied' };

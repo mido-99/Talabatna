@@ -28,20 +28,20 @@ test('two phones adding the same item end with the summed quantity on both', asy
   await addFromAddPage(first.page, milk);
   await addFromAddPage(second.page, milk);
 
-  // Each phone added one litre (two steps), so the entry must hold four.
+  // Each phone added one litre, so the entry must hold two.
   await expect
     .poll(() => serverQuantity(request, firstCredentials.token, milk.slug), {
       timeout: syncTimeout,
     })
-    .toBe(4);
+    .toBe(2);
   await expect
     .poll(() => serverQuantity(request, secondCredentials.token, milk.slug), {
       timeout: syncTimeout,
     })
-    .toBe(4);
+    .toBe(2);
 
   for (const phone of [first, second]) {
     await openTab(phone.page, 'cart');
-    await expectCartQuantity(phone.page, milk, 4, syncTimeout);
+    await expectCartQuantity(phone.page, milk, 2, syncTimeout);
   }
 });

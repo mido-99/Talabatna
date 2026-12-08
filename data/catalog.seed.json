@@ -468,7 +468,7 @@
       "aliases": [],
       "category": "dairy-eggs",
       "emoji": "🧀",
-      "unit": "box"
+      "unit": "plate"
     },
     {
       "slug": "romy-cheese",
@@ -476,7 +476,7 @@
       "aliases": [],
       "category": "dairy-eggs",
       "emoji": "🧀",
-      "unit": "box"
+      "unit": "plate"
     },
     {
       "slug": "cheddar-cheese",
@@ -484,7 +484,7 @@
       "aliases": [],
       "category": "dairy-eggs",
       "emoji": "🧀",
-      "unit": "box"
+      "unit": "plate"
     },
     {
       "slug": "mozzarella",
@@ -500,7 +500,7 @@
       "aliases": ["جبنة سائلة"],
       "category": "dairy-eggs",
       "emoji": "🧀",
-      "unit": "box"
+      "unit": "plate"
     },
     {
       "slug": "eggs",

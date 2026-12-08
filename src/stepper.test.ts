@@ -25,20 +25,17 @@ describe('add page stepper', () => {
     expect(addUnit(new Map(), 'tomato', 'kilo')).toBe('kilo');
   });
 
-  it('starts the quantity at one whole unit in integer steps', () => {
-    expect(initialSteps('kilo')).toBe(4);
-    expect(initialSteps('liter')).toBe(2);
-    expect(initialSteps('count')).toBe(1);
-    expect(initialSteps('box')).toBe(1);
+  it('starts the quantity at one whole unit', () => {
+    expect(initialSteps()).toBe(1);
   });
 
-  it('moves one step at a time and never drops below one step', () => {
-    expect(stepQuantity('kilo', 4, 1)).toBe(5);
-    expect(stepQuantity('kilo', 4, -1)).toBe(3);
-    expect(stepQuantity('kilo', 1, -1)).toBe(1);
+  it('moves one whole unit at a time and never drops below one', () => {
+    expect(stepQuantity(4, 1)).toBe(5);
+    expect(stepQuantity(4, -1)).toBe(3);
+    expect(stepQuantity(1, -1)).toBe(1);
   });
 
-  it('clamps to the maximum quantity of the unit', () => {
-    expect(stepQuantity('kilo', maxSteps('kilo'), 1)).toBe(maxSteps('kilo'));
+  it('clamps to the maximum quantity', () => {
+    expect(stepQuantity(maxSteps, 1)).toBe(maxSteps);
   });
 });

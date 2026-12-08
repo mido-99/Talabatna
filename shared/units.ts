@@ -1,68 +1,29 @@
 import { strings } from './strings.js';
 
 export const units = [
-  { id: 'kilo', label: strings.unitKilo, stepsPerUnit: 4 },
-  { id: 'count', label: strings.unitCount, stepsPerUnit: 1 },
-  { id: 'box', label: strings.unitBox, stepsPerUnit: 1 },
-  { id: 'bottle', label: strings.unitBottle, stepsPerUnit: 1 },
-  { id: 'bag', label: strings.unitBag, stepsPerUnit: 1 },
-  { id: 'bunch', label: strings.unitBunch, stepsPerUnit: 1 },
-  { id: 'liter', label: strings.unitLiter, stepsPerUnit: 2 },
+  { id: 'kilo', label: strings.unitKilo },
+  { id: 'count', label: strings.unitCount },
+  { id: 'box', label: strings.unitBox },
+  { id: 'bottle', label: strings.unitBottle },
+  { id: 'bag', label: strings.unitBag },
+  { id: 'bunch', label: strings.unitBunch },
+  { id: 'liter', label: strings.unitLiter },
+  { id: 'plate', label: strings.unitPlate },
 ] as const;
 
 export type UnitId = (typeof units)[number]['id'];
 
 export type UnitDefinition = (typeof units)[number];
 
-const maxQuantity = 99;
+/** Quantities are whole numbers in every unit, so a step is one unit. */
+export const maxSteps = 99;
 
-function unitById(unit: UnitId): UnitDefinition {
-  const definition = units.find((candidate) => candidate.id === unit);
-  if (definition === undefined) {
-    throw new Error(`Unknown unit: ${unit}`);
-  }
-  return definition;
+export function clampSteps(steps: number): number {
+  return Math.min(maxSteps, Math.max(0, Math.trunc(steps)));
 }
 
-export function stepsPerUnit(unit: UnitId): number {
-  return unitById(unit).stepsPerUnit;
-}
-
-export function maxSteps(unit: UnitId): number {
-  return maxQuantity * stepsPerUnit(unit);
-}
-
-export function clampSteps(unit: UnitId, steps: number): number {
-  return Math.min(maxSteps(unit), Math.max(0, Math.trunc(steps)));
-}
-
-export function qtyToDisplay(unit: UnitId, steps: number): string {
-  const definition = unitById(unit);
-  const whole = Math.floor(steps / definition.stepsPerUnit);
-  const remainder = steps % definition.stepsPerUnit;
-  return quantityText(definition.stepsPerUnit, whole, remainder);
-}
-
-function quantityText(stepsPerUnit: number, whole: number, remainder: number): string {
-  const wholeText = toArabicDigits(whole);
-
-  if (stepsPerUnit === 2 && remainder === 1) {
-    return whole === 0 ? strings.qtyHalf : `${wholeText} ${strings.qtyAndHalf}`;
-  }
-
-  if (stepsPerUnit === 4) {
-    if (remainder === 1) {
-      return whole === 0 ? strings.qtyQuarter : `${wholeText} ${strings.qtyAndQuarter}`;
-    }
-    if (remainder === 2) {
-      return whole === 0 ? strings.qtyHalf : `${wholeText} ${strings.qtyAndHalf}`;
-    }
-    if (remainder === 3) {
-      return whole === 0 ? strings.qtyThreeQuarters : `${wholeText} ${strings.qtyAndThreeQuarters}`;
-    }
-  }
-
-  return wholeText;
+export function qtyToDisplay(steps: number): string {
+  return toArabicDigits(steps);
 }
 
 export function toArabicDigits(value: number): string {

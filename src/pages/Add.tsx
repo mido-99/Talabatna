@@ -101,7 +101,7 @@ export function AddPage({ onShowCart }: AddPageProps) {
   }
 
   function addOneWholeUnit(item: CatalogItem): void {
-    void addItem(item, initialSteps(addUnit(cart, item.slug, item.unit)));
+    void addItem(item, initialSteps());
   }
 
   async function createItem(): Promise<void> {

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { opsVersion } from '../shared/ops';
 import { jsonRequest, setupTestDatabase, type TestDatabase } from './_test-helpers';
 
 const suite = describe.skipIf(!process.env.TEST_DATABASE_URL);
@@ -34,7 +35,7 @@ suite('/api/version', () => {
     const response = await getVersion(jsonRequest('/api/version', 'GET', undefined, token));
     expect(response.status).toBe(200);
     const body = (await response.json()) as { version: number; apiVersion: number };
-    expect(body.apiVersion).toBe(1);
+    expect(body.apiVersion).toBe(opsVersion);
     return body.version;
   }
 

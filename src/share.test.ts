@@ -50,7 +50,7 @@ describe('share', () => {
     );
 
     expect(neededShareLines(cart, catalog)).toEqual([
-      { name: 'طماطم', quantity: 'نص كيلو', category: 'خضار' },
+      { name: 'طماطم', quantity: '٢ كيلو', category: 'خضار' },
     ]);
   });
 });

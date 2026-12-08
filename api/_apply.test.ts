@@ -6,7 +6,7 @@ const actor = 'member-1';
 
 function addOp(overrides: Partial<AddOp> = {}): AddOp {
   return {
-    v: 1,
+    v: 2,
     op_id: 'add-1',
     actor,
     type: 'add',
@@ -22,7 +22,7 @@ describe('parseCartOp', () => {
     const op = addOp();
 
     expect(parseCartOp(op, actor)).toEqual({
-      v: 1,
+      v: 2,
       op_id: 'add-1',
       actor,
       type: 'add',
@@ -33,7 +33,7 @@ describe('parseCartOp', () => {
   });
 
   it.each<[string, unknown]>([
-    ['an unsupported version', { ...addOp(), v: 2 }],
+    ['an unsupported version', { ...addOp(), v: 1 }],
     ['a foreign actor', addOp({ actor: 'member-2' })],
     ['an unknown op type', { ...addOp(), type: 'rename' }],
     ['a missing item', addOp({ item: '' })],
@@ -63,7 +63,7 @@ describe('parseCartOp', () => {
 });
 
 describe('parseCartOp catalog ops', () => {
-  const base = { v: 1, op_id: 'catalog-1', actor } as const;
+  const base = { v: 2, op_id: 'catalog-1', actor } as const;
 
   it('keeps a well-formed catalog add', () => {
     const op = {
@@ -138,7 +138,7 @@ describe('parseCartOp catalog ops', () => {
 describe('hasUnsupportedOpVersion', () => {
   it('flags an op object built for another version', () => {
     expect(hasUnsupportedOpVersion([addOp()])).toBe(false);
-    expect(hasUnsupportedOpVersion([{ ...addOp(), v: 2 }])).toBe(true);
+    expect(hasUnsupportedOpVersion([{ ...addOp(), v: 1 }])).toBe(true);
   });
 
   it('ignores non-object values and objects without a version', () => {

@@ -1,10 +1,10 @@
 import { strings } from '../shared/strings';
 import { qtyToDisplay, units, type UnitId } from '../shared/units';
 
-/** Quantity plus its Unit label, e.g. half a kilo, using the shared step rules. */
+/** Quantity plus its Unit label, e.g. 2 kilo, in whole units. */
 export function quantityLabel(unit: UnitId, steps: number): string {
   const definition = units.find((candidate) => candidate.id === unit);
-  const display = qtyToDisplay(unit, steps);
+  const display = qtyToDisplay(steps);
   return definition === undefined ? display : `${display} ${definition.label}`;
 }
 

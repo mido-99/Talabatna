@@ -53,7 +53,7 @@ suite('POST /api/sync', () => {
 
   function addOp(member: MemberSession, item: string, deltaSteps: number, unit = 'kilo'): AddOp {
     return {
-      v: 1,
+      v: 2,
       op_id: nextOpId('add'),
       actor: member.member.id,
       type: 'add',
@@ -65,7 +65,7 @@ suite('POST /api/sync', () => {
 
   function setStateOp(member: MemberSession, item: string, state: string): SetStateOp {
     return {
-      v: 1,
+      v: 2,
       op_id: nextOpId('state'),
       actor: member.member.id,
       type: 'set_state',
@@ -75,15 +75,15 @@ suite('POST /api/sync', () => {
   }
 
   function removeOp(member: MemberSession, item: string): RemoveOp {
-    return { v: 1, op_id: nextOpId('remove'), actor: member.member.id, type: 'remove', item };
+    return { v: 2, op_id: nextOpId('remove'), actor: member.member.id, type: 'remove', item };
   }
 
   function finishOp(member: MemberSession): FinishTripOp {
-    return { v: 1, op_id: nextOpId('finish'), actor: member.member.id, type: 'finish_trip' };
+    return { v: 2, op_id: nextOpId('finish'), actor: member.member.id, type: 'finish_trip' };
   }
 
   function setNoteOp(member: MemberSession, item: string, note: string): SetNoteOp {
-    return { v: 1, op_id: nextOpId('note'), actor: member.member.id, type: 'set_note', item, note };
+    return { v: 2, op_id: nextOpId('note'), actor: member.member.id, type: 'set_note', item, note };
   }
 
   async function createFamily(): Promise<string> {
@@ -115,7 +115,7 @@ suite('POST /api/sync', () => {
   }
 
   async function postSync(token: string, ops: unknown[], since?: number): Promise<Response> {
-    const body: Record<string, unknown> = { v: 1, ops };
+    const body: Record<string, unknown> = { v: 2, ops };
     if (since !== undefined) {
       body.since = since;
     }
@@ -417,7 +417,7 @@ suite('POST /api/sync', () => {
       jsonRequest(
         '/api/sync',
         'POST',
-        { v: 1, ops: [{ ...addOp(first, 'tomato', 1), v: 2 }] },
+        { v: 2, ops: [{ ...addOp(first, 'tomato', 1), v: 1 }] },
         first.token,
       ),
     );
