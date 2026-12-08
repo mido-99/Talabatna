@@ -426,13 +426,13 @@ async function applyAdd(transaction: Transaction, memberId: string, op: AddOp): 
     return 'dropped';
   }
 
-  const limit = maxSteps(op.unit);
+  const limit = maxSteps;
   // Bound the delta before it reaches int4 arithmetic; the clamp is the same
   // one the shared reducer applies client side.
   const deltaSteps = Math.min(limit, Math.max(-limit, op.deltaSteps));
   const upserted = await transaction.execute<{ id: string; qty_steps: number }>(sql`
     insert into ${cartEntry} (item_id, qty_steps, unit, note, state)
-    values (${itemId}, ${clampSteps(op.unit, deltaSteps)}, ${op.unit}, '', 'needed')
+    values (${itemId}, ${clampSteps(deltaSteps)}, ${op.unit}, '', 'needed')
     on conflict (item_id) do update set
       qty_steps = least(${limit}, greatest(0, cart_entry.qty_steps + ${deltaSteps})),
       state = 'needed',
@@ -499,7 +499,7 @@ async function applySetUnit(
     return 'dropped';
   }
 
-  const qtySteps = clampSteps(op.unit, op.qtySteps);
+  const qtySteps = clampSteps(op.qtySteps);
   const [existing] = await transaction
     .select({ id: cartEntry.id })
     .from(cartEntry)

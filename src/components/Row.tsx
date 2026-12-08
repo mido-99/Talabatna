@@ -17,7 +17,7 @@ export function Row({ item, color, cart, onAdd }: RowProps) {
   // The parent keys a Row by this unit, so a unit change remounts it with a
   // fresh quantity instead of keeping a step count from the old unit.
   const unit = entry?.unit ?? item.unit;
-  const [steps, setSteps] = useState(() => initialSteps(unit));
+  const [steps, setSteps] = useState(initialSteps);
 
   return (
     <li
@@ -32,7 +32,7 @@ export function Row({ item, color, cart, onAdd }: RowProps) {
           <p className="text-lg font-bold">{item.name}</p>
           {entry === undefined ? null : (
             <p className="mt-1 inline-flex rounded-full bg-[#1c2a5e]/10 px-2 py-0.5 text-sm font-bold dark:bg-white/10">
-              {strings.addInCart} {qtyToDisplay(entry.unit, entry.qtySteps)} {unitLabel(entry.unit)}
+              {strings.addInCart} {qtyToDisplay(entry.qtySteps)} {unitLabel(entry.unit)}
             </p>
           )}
         </div>
@@ -51,19 +51,19 @@ export function Row({ item, color, cart, onAdd }: RowProps) {
             type="button"
             aria-label={`${strings.addLess} ${item.name}`}
             disabled={steps <= 1}
-            onClick={() => setSteps((current) => stepQuantity(unit, current, -1))}
+            onClick={() => setSteps((current) => stepQuantity(current, -1))}
             className="flex min-h-12 min-w-12 items-center justify-center rounded-xl bg-[#1c2a5e]/10 text-2xl font-black disabled:opacity-40 dark:bg-white/10"
           >
             −
           </button>
           <output className="min-w-24 whitespace-nowrap text-center text-base font-bold">
-            {qtyToDisplay(unit, steps)} {unitLabel(unit)}
+            {qtyToDisplay(steps)} {unitLabel(unit)}
           </output>
           <button
             type="button"
             aria-label={`${strings.addMore} ${item.name}`}
-            disabled={steps >= maxSteps(unit)}
-            onClick={() => setSteps((current) => stepQuantity(unit, current, 1))}
+            disabled={steps >= maxSteps}
+            onClick={() => setSteps((current) => stepQuantity(current, 1))}
             className="flex min-h-12 min-w-12 items-center justify-center rounded-xl bg-[#1c2a5e]/10 text-2xl font-black disabled:opacity-40 dark:bg-white/10"
           >
             +

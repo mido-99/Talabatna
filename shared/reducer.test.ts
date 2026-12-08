@@ -21,7 +21,7 @@ function cart(...entries: CartEntry[]): Cart {
 
 function add(overrides: Partial<AddOp> = {}): AddOp {
   return {
-    v: 1,
+    v: 2,
     op_id: 'add-1',
     actor: 'm1',
     type: 'add',
@@ -34,7 +34,7 @@ function add(overrides: Partial<AddOp> = {}): AddOp {
 
 function setState(overrides: Partial<SetStateOp> = {}): SetStateOp {
   return {
-    v: 1,
+    v: 2,
     op_id: 'state-1',
     actor: 'm1',
     type: 'set_state',
@@ -46,7 +46,7 @@ function setState(overrides: Partial<SetStateOp> = {}): SetStateOp {
 
 function setNote(overrides: Partial<SetNoteOp> = {}): SetNoteOp {
   return {
-    v: 1,
+    v: 2,
     op_id: 'note-1',
     actor: 'm1',
     type: 'set_note',
@@ -58,7 +58,7 @@ function setNote(overrides: Partial<SetNoteOp> = {}): SetNoteOp {
 
 function setUnit(overrides: Partial<SetUnitOp> = {}): SetUnitOp {
   return {
-    v: 1,
+    v: 2,
     op_id: 'unit-1',
     actor: 'm1',
     type: 'set_unit',
@@ -70,11 +70,11 @@ function setUnit(overrides: Partial<SetUnitOp> = {}): SetUnitOp {
 }
 
 function remove(overrides: Partial<RemoveOp> = {}): RemoveOp {
-  return { v: 1, op_id: 'remove-1', actor: 'm1', type: 'remove', item: 'tomato', ...overrides };
+  return { v: 2, op_id: 'remove-1', actor: 'm1', type: 'remove', item: 'tomato', ...overrides };
 }
 
 function finishTrip(overrides: Partial<FinishTripOp> = {}): FinishTripOp {
-  return { v: 1, op_id: 'trip-1', actor: 'm1', type: 'finish_trip', ...overrides };
+  return { v: 2, op_id: 'trip-1', actor: 'm1', type: 'finish_trip', ...overrides };
 }
 
 describe('reducer', () => {
@@ -141,9 +141,9 @@ describe('reducer', () => {
   });
 
   it('add clamps to 99 units', () => {
-    const result = applyOp(cart(entry({ qtySteps: 395 })), add({ deltaSteps: 10 }));
+    const result = applyOp(cart(entry({ qtySteps: 95 })), add({ deltaSteps: 10 }));
 
-    expect(result.cart.get('tomato')?.qtySteps).toBe(396);
+    expect(result.cart.get('tomato')?.qtySteps).toBe(99);
   });
 
   it('set_unit resets to one step', () => {

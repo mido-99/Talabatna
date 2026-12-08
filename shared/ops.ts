@@ -1,6 +1,6 @@
 import type { UnitId } from './units.js';
 
-export const opsVersion = 1;
+export const opsVersion = 2;
 
 export type OpsVersion = typeof opsVersion;
 

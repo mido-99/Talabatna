@@ -58,7 +58,7 @@ suite('/api/flush', () => {
 
   function addOp(member: MemberSession, item: string, deltaSteps = 4): AddOp {
     return {
-      v: 1,
+      v: 2,
       op_id: nextOpId('add'),
       actor: member.member.id,
       type: 'add',
@@ -70,7 +70,7 @@ suite('/api/flush', () => {
 
   function stateOp(member: MemberSession, item: string, state: string): SetStateOp {
     return {
-      v: 1,
+      v: 2,
       op_id: nextOpId('state'),
       actor: member.member.id,
       type: 'set_state',
@@ -80,7 +80,7 @@ suite('/api/flush', () => {
   }
 
   function finishOp(member: MemberSession): FinishTripOp {
-    return { v: 1, op_id: nextOpId('finish'), actor: member.member.id, type: 'finish_trip' };
+    return { v: 2, op_id: nextOpId('finish'), actor: member.member.id, type: 'finish_trip' };
   }
 
   async function createFamily(): Promise<string> {
@@ -140,7 +140,7 @@ suite('/api/flush', () => {
       new Request('http://localhost/api/sync', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-        body: JSON.stringify({ v: 1, ops }),
+        body: JSON.stringify({ v: 2, ops }),
       }),
     );
     expect(response.status).toBe(200);

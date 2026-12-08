@@ -209,7 +209,7 @@ export function DetailSheet({ line, members, onClose }: DetailSheetProps) {
             <button
               type="button"
               aria-label={strings.detailIncrease}
-              disabled={entry.qtySteps >= maxSteps(entry.unit)}
+              disabled={entry.qtySteps >= maxSteps}
               onClick={() => changeQuantity(1)}
               className="min-h-12 min-w-12 rounded-xl bg-white text-2xl font-black disabled:opacity-40 dark:bg-[#101733]"
             >

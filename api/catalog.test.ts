@@ -63,7 +63,7 @@ suite('/api/sync catalog ops', () => {
 
   function catalogAdd(name: string, emoji: string, category: string): CatalogAddOp {
     return {
-      v: 1,
+      v: 2,
       op_id: nextOpId('catalog-add'),
       actor: member.member.id,
       type: 'catalog_add',
@@ -76,7 +76,7 @@ suite('/api/sync catalog ops', () => {
 
   function catalogEdit(item: string, unit: CatalogEditOp['unit']): CatalogEditOp {
     return {
-      v: 1,
+      v: 2,
       op_id: nextOpId('catalog-edit'),
       actor: member.member.id,
       type: 'catalog_edit',
@@ -90,7 +90,7 @@ suite('/api/sync catalog ops', () => {
 
   function catalogHide(item: string): CatalogHideOp {
     return {
-      v: 1,
+      v: 2,
       op_id: nextOpId('catalog-hide'),
       actor: member.member.id,
       type: 'catalog_hide',
@@ -100,7 +100,7 @@ suite('/api/sync catalog ops', () => {
 
   function catalogRestore(item: string): CatalogRestoreOp {
     return {
-      v: 1,
+      v: 2,
       op_id: nextOpId('catalog-restore'),
       actor: member.member.id,
       type: 'catalog_restore',
@@ -110,7 +110,7 @@ suite('/api/sync catalog ops', () => {
 
   function categoryAdd(name: string, color: string): CategoryAddOp {
     return {
-      v: 1,
+      v: 2,
       op_id: nextOpId('category-add'),
       actor: member.member.id,
       type: 'category_add',
@@ -121,7 +121,7 @@ suite('/api/sync catalog ops', () => {
 
   function categoryEdit(category: string, name: string, color: string): CategoryEditOp {
     return {
-      v: 1,
+      v: 2,
       op_id: nextOpId('category-edit'),
       actor: member.member.id,
       type: 'category_edit',
@@ -145,7 +145,7 @@ suite('/api/sync catalog ops', () => {
 
   async function syncBody(ops: unknown[], since = 0): Promise<SyncResponse> {
     const response = await syncRequest(
-      jsonRequest('/api/sync', 'POST', { v: 1, ops, since }, member.token),
+      jsonRequest('/api/sync', 'POST', { v: 2, ops, since }, member.token),
     );
     expect(response.status).toBe(200);
     return (await response.json()) as SyncResponse;

@@ -70,7 +70,7 @@ describe('sync client', () => {
         throw new TypeError('network down');
       }
       return jsonResponse(200, {
-        apiVersion: 1,
+        apiVersion: 2,
         version: 2,
         ops: request.ops.map((op) => ({ op_id: op.op_id, status: 'duplicate' })),
         snapshot: snapshotWithTomato(1),
@@ -94,8 +94,8 @@ describe('sync client', () => {
     await client.syncNow();
     expect(sentRequests.map((request) => request.ops[0]?.op_id)).toHaveLength(2);
     expect(sentRequests[0]?.ops[0]?.op_id).toBe(sentRequests[1]?.ops[0]?.op_id);
-    expect(sentRequests[0]?.v).toBe(1);
-    expect(sentRequests[0]?.ops[0]?.v).toBe(1);
+    expect(sentRequests[0]?.v).toBe(2);
+    expect(sentRequests[0]?.ops[0]?.v).toBe(2);
     expect(sentRequests[0]?.ops[0]?.actor).toBe(session.memberId);
 
     expect((await db.cart.get('tomato'))?.qtySteps).toBe(1);
@@ -113,7 +113,7 @@ describe('sync client', () => {
         deltaSteps: 2,
       });
       return jsonResponse(200, {
-        apiVersion: 1,
+        apiVersion: 2,
         version: 9,
         ops: request.ops.map((op) => ({ op_id: op.op_id, status: 'dropped' })),
         snapshot: snapshotWithTomato(5),
@@ -143,7 +143,7 @@ describe('sync client', () => {
   it('replayed optimistic adds keep their queued time', async () => {
     const queuedAt = 1_234;
     const op: AddOp = {
-      v: 1,
+      v: 2,
       op_id: 'ghost-op',
       actor: session.memberId,
       type: 'add',
@@ -155,7 +155,7 @@ describe('sync client', () => {
 
     const fakeFetch: typeof fetch = async () =>
       jsonResponse(200, {
-        apiVersion: 1,
+        apiVersion: 2,
         version: 7,
         ops: [],
         snapshot: {
@@ -179,7 +179,7 @@ describe('sync client', () => {
       const request = requestBody(init);
       sentSince = request.since;
       return jsonResponse(200, {
-        apiVersion: 1,
+        apiVersion: 2,
         version: 4,
         ops: request.ops.map((op) => ({ op_id: op.op_id, status: 'dropped' })),
         snapshot: {
@@ -241,7 +241,7 @@ describe('sync client', () => {
       const request = requestBody(init);
       await clearLocalData();
       return jsonResponse(200, {
-        apiVersion: 1,
+        apiVersion: 2,
         version: 4,
         ops: request.ops.map((op) => ({ op_id: op.op_id, status: 'applied' })),
         snapshot: snapshotWithTomato(3),
@@ -279,7 +279,7 @@ describe('sync client', () => {
   it('settings survive a snapshot', async () => {
     const fakeFetch: typeof fetch = async () =>
       jsonResponse(200, {
-        apiVersion: 1,
+        apiVersion: 2,
         version: 3,
         ops: [],
         snapshot: snapshotWithTomato(2),
@@ -306,10 +306,10 @@ describe('sync client', () => {
       const path = String(input);
       requests.push({ path, body: init?.method === 'POST' ? requestBody(init) : undefined });
       if (path === '/api/version') {
-        return jsonResponse(200, { version: serverVersion, apiVersion: 1 });
+        return jsonResponse(200, { version: serverVersion, apiVersion: 2 });
       }
       return jsonResponse(200, {
-        apiVersion: 1,
+        apiVersion: 2,
         version: serverVersion,
         ops: [],
         snapshot: snapshotWithTomato(2),
@@ -353,7 +353,7 @@ describe('sync client', () => {
     let counts = [{ item: 'rice', count: 4 }];
     const fakeFetch: typeof fetch = async () =>
       jsonResponse(200, {
-        apiVersion: 1,
+        apiVersion: 2,
         version: 3,
         ops: [],
         snapshot: snapshotWithTomato(2, counts),
@@ -382,7 +382,7 @@ describe('sync client', () => {
       type: 'catalog_add',
       name: 'نوتيلا',
       actor: session.memberId,
-      v: 1,
+      v: 2,
     });
     expect(await db.cart.count()).toBe(0);
   });
@@ -390,7 +390,7 @@ describe('sync client', () => {
   it('a pending catalog add does not break the cart merge', async () => {
     const fakeFetch: typeof fetch = async () =>
       jsonResponse(200, {
-        apiVersion: 1,
+        apiVersion: 2,
         version: 2,
         ops: [],
         snapshot: snapshotWithTomato(1),
