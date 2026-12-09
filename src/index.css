@@ -22,6 +22,11 @@
     color: #1c2a5e;
   }
 
+  html,
+  body {
+    touch-action: manipulation;
+  }
+
   body {
     caret-color: #b3261e;
   }
