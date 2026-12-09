@@ -21,7 +21,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 - From Gate board: a newly added entry stays lit (saffron ring) until the shopper's screen has shown it.
 - From Mascot catalog: emoji big, quantity on a chip, readable by children.
 
-## Signature interaction
+Swipe a patch toward a side set to bought: it dims, a stitch line crosses it, and it slides to the bottom of its field. Each side's action (bought, later, remove or nothing) is chosen per phone. Motion 120-160ms ease-out, no bounce.
 Swipe a patch to bought: it dims, a stitch line crosses it, and it slides to the bottom of its field. Motion 120-160ms ease-out, no bounce.
 
 ## Unresolved

@@ -1,24 +1,23 @@
 import { strings } from '../../shared/strings';
-import type { CartState } from '../../shared/ops';
-import type { SwipeMapping } from '../db';
 import { readableInk } from '../ink';
 import { quantityLabel } from '../quantity';
 import type { CartLine } from '../sort';
 import { useSwipe } from '../swipe';
+import type { SwipeActions, SwipeOutcome } from '../swipeActions';
 
 interface CardProps {
   readonly line: CartLine;
-  readonly mapping: SwipeMapping;
+  readonly actions: SwipeActions;
   readonly highlighted: boolean;
   readonly showCategoryDot: boolean;
   readonly addedBy: string;
   readonly onOpen: (item: string) => void;
-  readonly onSwipe: (state: CartState) => void;
+  readonly onSwipe: (outcome: SwipeOutcome) => void;
 }
 
 export function Card({
   line,
-  mapping,
+  actions,
   highlighted,
   showCategoryDot,
   addedBy,
@@ -27,7 +26,7 @@ export function Card({
 }: CardProps) {
   const { entry, item, category } = line;
   const bought = entry.state === 'bought';
-  const swipe = useSwipe({ state: entry.state, mapping, onSwipe });
+  const swipe = useSwipe({ state: entry.state, actions, onSwipe });
 
   return (
     <div

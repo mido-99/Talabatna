@@ -10,10 +10,10 @@ import {
   db,
   getSetting,
   readCart,
+  readSwipeActions,
   writeSetting,
   type CartSort,
   type ClientCart,
-  type SwipeMapping,
 } from '../db';
 import { clearHighlightItem, getHighlightItem, subscribeHighlight } from '../highlight';
 import { contributorNames } from '../members';
@@ -29,6 +29,7 @@ import { arabicCount } from '../quantity';
 import { buildShareText, neededShareLines, whatsappShareUrl } from '../share';
 import { arrangeCart, type CartLine } from '../sort';
 import { submitOp } from '../sync';
+import { defaultSwipeActions, type SwipeActions, type SwipeOutcome } from '../swipeActions';
 import { useLiveData } from '../useLiveData';
 
 const highlightDuration = 1_000;
@@ -39,7 +40,7 @@ interface CartData {
   readonly catalog: CatalogView;
   readonly members: ReadonlyMap<string, string>;
   readonly sort: CartSort;
-  readonly mapping: SwipeMapping;
+  readonly actions: SwipeActions;
 }
 
 const emptyCartData: CartData = {
@@ -48,16 +49,16 @@ const emptyCartData: CartData = {
   catalog: buildCatalogView([]),
   members: new Map(),
   sort: 'category',
-  mapping: 'default',
+  actions: defaultSwipeActions,
 };
 
 async function readCartData(): Promise<CartData> {
-  const [cart, catalogRows, memberRows, sort, mapping] = await Promise.all([
+  const [cart, catalogRows, memberRows, sort, actions] = await Promise.all([
     readCart(),
     db.catalogOverrides.toArray(),
     db.members.toArray(),
     getSetting('cartSort'),
-    getSetting('swipeMapping'),
+    readSwipeActions(),
   ]);
 
   return {
@@ -66,7 +67,7 @@ async function readCartData(): Promise<CartData> {
     catalog: buildCatalogView(catalogRows),
     members: new Map(memberRows.map((member) => [member.id, member.name])),
     sort: sort ?? 'category',
-    mapping: mapping ?? 'default',
+    actions,
   };
 }
 
@@ -155,8 +156,12 @@ export function CartPage({ onGoToAdd }: CartPageProps) {
     });
   }
 
-  function swipeLine(line: CartLine, state: CartLine['entry']['state']): void {
-    void runOp(() => submitOp({ type: 'set_state', item: line.item.slug, state }));
+  function swipeLine(line: CartLine, outcome: SwipeOutcome): void {
+    if (outcome.kind === 'remove') {
+      void requestRemove(line.item.slug, line.item.name);
+      return;
+    }
+    void runOp(() => submitOp({ type: 'set_state', item: line.item.slug, state: outcome.state }));
   }
 
   function shareCart(): void {
@@ -176,12 +181,12 @@ export function CartPage({ onGoToAdd }: CartPageProps) {
       <div key={line.item.slug} data-flip-key={line.item.slug}>
         <Card
           line={line}
-          mapping={cartData.mapping}
+          actions={cartData.actions}
           highlighted={highlighted === line.item.slug}
           showCategoryDot={arrangement.mode === 'flat'}
           addedBy={contributorNames(line.entry.contributors, cartData.members)}
           onOpen={setSelected}
-          onSwipe={(state) => swipeLine(line, state)}
+          onSwipe={(outcome) => swipeLine(line, outcome)}
         />
       </div>
     );

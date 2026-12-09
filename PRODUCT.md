@@ -23,7 +23,7 @@ Android phones, Arabic right-to-left, mostly one-handed. Spotty signal in stores
 
 ## Capabilities and Constraints
 - Two pages with bottom tabs: Cart (السلة, the default) and Add (أضف). A gear icon at the top-left opens settings, where every row has an icon.
-- Cart cards show an emoji, name, quantity and unit, grouped in colored collapsible category sections. Swipe right means bought, swipe left means later (configurable per phone). Bought items drop to the bottom and can be undone. A "خلصت الشراء" button ends the trip.
+- Cart cards show an emoji, name, quantity and unit, grouped in colored collapsible category sections. Each side's action (bought, later, remove or nothing) is chosen per phone. Bought items drop to the bottom and can be undone. A "خلصت الشراء" button ends the trip.
 - Add page: search, a frequently-bought section, and rows with − quantity + and أضف. Adding shows a green "تم الإضافة" popup (about 2s) with "وريني السلة".
 - About 150 seeded Egyptian grocery items, with emoji instead of photos. Family can add items and categories.
 - Dark and light themes, notifications (items added, shopping finished), an install prompt, and an "update available" prompt.

@@ -1,6 +1,6 @@
 import { type MouseEvent, type PointerEvent, useRef, useState } from 'react';
 import type { CartState } from '../shared/ops';
-import type { SwipeMapping } from './db';
+import { swipeOutcome, type SwipeActions, type SwipeOutcome } from './swipeActions';
 
 const swipeThreshold = 48;
 const dragStart = 8;
@@ -28,24 +28,14 @@ export function swipeDirection(dx: number, dy: number): SwipeDirection | null {
 }
 
 /**
- * The mapping flips which state a physical direction means, never the
- * direction itself: the card always follows the finger. Repeating the state a
- * card already has undoes it (Bought back to needed).
+ * `state` and `actions` decide the outcome; `onSwipe` receives it. The action
+ * comes from the physical side the finger moved toward, so the card always
+ * follows the finger.
  */
-export function swipeStateFor(
-  state: CartState,
-  direction: SwipeDirection,
-  mapping: SwipeMapping,
-): CartState {
-  const boughtDirection: SwipeDirection = mapping === 'default' ? 'right' : 'left';
-  const target: CartState = direction === boughtDirection ? 'bought' : 'later';
-  return target === state ? 'needed' : target;
-}
-
 export interface SwipeOptions {
   readonly state: CartState;
-  readonly mapping: SwipeMapping;
-  readonly onSwipe: (state: CartState) => void;
+  readonly actions: SwipeActions;
+  readonly onSwipe: (outcome: SwipeOutcome) => void;
 }
 
 export interface SwipeHandlers {
@@ -64,7 +54,7 @@ export interface SwipeControls {
 
 /**
  * Pointer-event swipe for one patch. `offset` is the raw horizontal
- * displacement, so the patch follows the finger in both mappings; the card
+ * displacement, so the patch follows the finger in both directions; the card
  * applies it as `translateX` and never flips it for RTL.
  */
 export function useSwipe(options: SwipeOptions): SwipeControls {
@@ -112,9 +102,14 @@ export function useSwipe(options: SwipeOptions): SwipeControls {
       // A short or cancelled drag is a tap: let the browser's click through.
       movedRef.current = false;
     } else {
-      const { state, mapping, onSwipe } = optionsRef.current;
+      const { state, actions, onSwipe } = optionsRef.current;
+      const outcome = swipeOutcome(state, direction, actions);
+      // A side set to nothing still suppresses the click that follows the drag,
+      // so the card snaps back instead of opening the detail sheet.
       movedRef.current = true;
-      onSwipe(swipeStateFor(state, direction, mapping));
+      if (outcome !== null) {
+        onSwipe(outcome);
+      }
     }
     setOffset(0);
     setDragging(false);

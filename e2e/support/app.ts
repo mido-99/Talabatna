@@ -141,8 +141,7 @@ export async function expectCartQuantity(
 /**
  * Drags a Cart card with real mouse pointer events. Asserts mid-drag that the
  * patch moved with the finger: its bounding box shifted by about `dx` and in
- * the drag's physical direction, which holds in both swipe mappings, then
- * releases.
+ * the drag's physical direction, whatever the side's action is, then releases.
  */
 export async function dragCard(page: Page, slug: string, dx: number): Promise<void> {
   const card = cartCard(page, slug);
