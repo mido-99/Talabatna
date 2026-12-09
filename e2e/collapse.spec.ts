@@ -15,6 +15,11 @@ import { ownerName } from './support/config';
 
 skipWithoutDatabase();
 
+function hexToRgb(hex: string): string {
+  const channels = [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
+  return `rgb(${channels.join(', ')})`;
+}
+
 test('cart category collapses by tapping the title', async ({ browser, phones }) => {
   const tomato = seedItem('tomato');
   const category = seedCategory(tomato.category);
@@ -47,10 +52,12 @@ test('add category collapses and keeps its count', async ({ browser, phones }) =
   await openTab(page, 'add');
 
   const header = page.getByRole('button', { name: new RegExp(`^${category.name}`) });
+  const card = page.locator('section').filter({ has: header });
   const row = page.getByRole('button', {
     name: `${strings.addAction} ${tomato.name}`,
     exact: true,
   });
+  await expect(card).toHaveCSS('background-color', hexToRgb(category.color));
   await expect(row).toBeVisible();
   await expect(header).toContainText(arabicCount(itemCount));
 

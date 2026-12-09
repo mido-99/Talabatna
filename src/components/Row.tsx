@@ -22,7 +22,7 @@ export function Row({ item, color, cart, onAdd, onEdit }: RowProps) {
 
   return (
     <li
-      className="flex flex-col gap-3 rounded-2xl border-2 border-dashed bg-white p-3 dark:bg-[#16204a]"
+      className="flex flex-col gap-3 rounded-2xl border-2 border-dashed bg-[#fffaf0] p-3 dark:bg-[#16204a]"
       style={{ borderColor: color }}
     >
       <div className="flex items-center gap-3">
