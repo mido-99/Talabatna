@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { AddOp } from '../shared/ops';
-import { db, getSetting, readSwipeActions, writeSwipeActions } from './db';
+import { db, getSetting, readSwipeActions, writeSwipeActions, writeSwipeSide } from './db';
 import type { SwipeActions } from './swipeActions';
 
 const databaseName = 'talabatna';
@@ -178,6 +178,14 @@ describe('swipe actions storage', () => {
 
     expect(await getSetting('swipeMapping')).toBe('flipped');
     expect(await getSetting('swipeActions')).toBe('remove|bought');
+    expect(await readSwipeActions()).toEqual({ right: 'remove', left: 'bought' });
+  });
+
+  it('writeSwipeSide keeps the other side when two changes land together', async () => {
+    await writeSwipeActions({ right: 'bought', left: 'later' });
+
+    await Promise.all([writeSwipeSide('right', 'remove'), writeSwipeSide('left', 'bought')]);
+
     expect(await readSwipeActions()).toEqual({ right: 'remove', left: 'bought' });
   });
 });

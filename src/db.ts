@@ -2,7 +2,13 @@ import Dexie, { type EntityTable } from 'dexie';
 import type { CartState, SyncOp } from '../shared/ops';
 import type { CartEntry } from '../shared/reducer';
 import type { UnitId } from '../shared/units';
-import { encodeSwipeActions, parseSwipeActions, type SwipeActions } from './swipeActions';
+import {
+  encodeSwipeActions,
+  parseSwipeActions,
+  type SwipeAction,
+  type SwipeActions,
+  type SwipeSide,
+} from './swipeActions';
 
 export type Theme = 'system' | 'light' | 'dark';
 
@@ -194,6 +200,14 @@ export async function readSwipeActions(): Promise<SwipeActions> {
 
 export async function writeSwipeActions(actions: SwipeActions): Promise<void> {
   await db.settings.put({ key: 'swipeActions', value: encodeSwipeActions(actions) });
+}
+
+/** Changes one side against the stored value, so a quick second change keeps the first. */
+export async function writeSwipeSide(side: SwipeSide, action: SwipeAction): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    const current = await readSwipeActions();
+    await writeSwipeActions({ ...current, [side]: action });
+  });
 }
 
 function legacyMapping(value: string | number | undefined): SwipeMapping | undefined {

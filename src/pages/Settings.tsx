@@ -20,7 +20,7 @@ import {
   readSwipeActions,
   writeMembers,
   writeSetting,
-  writeSwipeActions,
+  writeSwipeSide,
   type CartSort,
   type CatalogRow,
   type MemberRow,
@@ -251,8 +251,7 @@ export function SettingsPage({
   }
 
   function changeSwipeAction(side: SwipeSide, action: SwipeAction): void {
-    const next: SwipeActions = { ...data.actions, [side]: action };
-    runSetting(() => writeSwipeActions(next));
+    runSetting(() => writeSwipeSide(side, action));
   }
 
   function changeSort(sort: CartSort): void {
