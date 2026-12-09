@@ -47,4 +47,12 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 
 ## Drafts
 
-Plans, ticket drafts, review output and `pr.md` go in `scratch/` (gitignored), never in the tracker until the user approves publishing them.
+Plans, ticket drafts, review output and PR text go in `scratch/` (gitignored), never in the tracker until the user approves publishing them. Layout:
+
+```
+scratch/
+  issue-<N>/        plan.md, issues/, debate/, review/, run*/, shots/, and one pr-<PR_SLUG>/pr.md per PR
+  <branch-slug>/    PR text for work with no issue (pr.md)
+  ref/              long-lived: spec, research, setup, mocks, design shots
+  tmp/              throwaway scripts and images, safe to delete
+```

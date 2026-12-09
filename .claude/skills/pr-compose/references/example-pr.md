@@ -1,29 +1,35 @@
-<!-- TEMPLATE: this example comes from opensanctions. Replace it with a merged PR from this repo that reads well, then delete this banner. -->
-
 # Example
 
-Adapted from opensanctions/opensanctions#6402, a merged pull request. Copy its shape and tone, not its content.
+Copy the shape, not the content.
 
-## Title
+# Build Talabatna v1: a shared family cart that works offline
 
-[bj_parliament] Split married names into birth and married names
+## The problem
 
-## Description
+The repo had the glossary, the decision notes and the design direction, but no app. A family still had no shared list that works in the shop with no signal.
 
-Follow-up to #6400, from a review of the first production run.
+## What we did
 
-Two deputies' names include both a birth name and a married name, joined by "Epouse" or "Eps":
+- **Shared Cart:** swipe to mark Bought or Later, sort options, a detail sheet, end the Trip, share the list on WhatsApp.
+- **Add page:** search that ignores Arabic spelling variants, a frequent-items section, a way to add new items.
+- **Settings:** Members, the Family link, the catalog, leaving the Family.
+- **Offline sync:** each phone applies a change straight away and queues it; the server applies each change once, so a lost reply never counts an item twice.
+- **PWA and push:** installs on the phone, shows a prompt for a new version, and notifies everyone except the person who acted.
 
-| Source | Emitted names |
-|---|---|
-| `TIBOUTE Eps SAMA Emilie` | `TIBOUTE Emilie`, `SAMA Emilie` |
-| `SALIOU Epouse AREKPA Alidjanatou` | `SALIOU Alidjanatou`, `AREKPA Alidjanatou` |
+## Examples
 
-Each name is now emitted on its own through a `married_names` lookup, so a search on either name matches. Names containing "Eps" or "Epouse" are checked against it with `warn_unmatched=True`. Entity IDs and party are unchanged, because both are built from the raw name.
+How long ago an item was added, in plain Egyptian Arabic:
 
-These are the only two such names in the current list of 109. A new one is emitted unsplit and logs a warning, so it shows up in the run's issues until a lookup entry is added.
+> من ٥ دقايق
 
-## Checks
+> امبارح
 
-- Local crawl: 0 issues, 219 entities (986 statements, up from 984).
-- Lint passes.
+## For you
+
+- Confirm: adding to a Bought or Later entry puts it back to needed.
+- Confirm: changing an entry's unit resets its quantity to one step of the new unit.
+- Not tested on a real Android phone: push delivery, the install flow, the "update required" sheet.
+- Before launch, look at the doubtful entries in `data/catalog.seed.json`: the emoji for pomegranate, fig, guava, sugar and beetroot, and the brand names كوكاكولا, اندومي and بامبرز.
+- Ticket 13 (schemas, Vercel variables, the cron job, one `pnpm seed` run) is still open.
+
+Refs #4

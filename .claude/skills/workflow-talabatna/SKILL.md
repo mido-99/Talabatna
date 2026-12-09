@@ -13,7 +13,7 @@ This is `~/.claude/skills/orchestrate-opencode/SKILL.md` specialised for this re
 
 ## Variables
 
-- `TICKET` (`01-short-name`), `ISSUE` (`12`), `PR_BRANCH` (`feat/12-short-name`), `TICKET_FILE` (`scratch/issue-N/issues/01-....md`, absolute). `BASE` = `PR_BRANCH`, `TICKET_BRANCH` = `PR_BRANCH-TICKET`. Ask the user if any is unclear.
+- `TICKET` (`01-short-name`), `ISSUE` (`12`), `PR_BRANCH` (`feat/12-short-name`, the branch of the ticket's PR group), `PR_SLUG` (`PR_BRANCH` without `feat/`), `TICKET_FILE` (`scratch/issue-N/issues/01-....md`, absolute). `BASE` = `PR_BRANCH`, `TICKET_BRANCH` = `PR_BRANCH-TICKET`. Ask the user if any is unclear.
 - `ROOT=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")` is the main checkout (normally `D:/code/Talabatna`), even from inside a worktree. Re-derive it per command; `.worktrees/` and `scratch/` paths are under it.
 - `ENV`: `CI=1` Prefix every worktree command with it.
 - `PYTEST`: `pnpm exec vitest run --maxWorkers=4` (with `ENV`). Keep the fixed worker count; never raise it or run unbounded.
@@ -59,9 +59,8 @@ This is `~/.claude/skills/orchestrate-opencode/SKILL.md` specialised for this re
 
 **Goal:** every confirmed defect fixed; you have run the tests yourself.
 
-- **A. Primary review.** `/mattpocock-skills:code-review` at medium effort, fixed point `BASE`, spec `TICKET_FILE`. `git add -N` new files first. Run both axes inline, no sub-agents: this runs inside a lane subagent, which cannot spawn them. Send OpenCode the exact findings; repeat until clean.
-- **B. Three reviewers.** Read `reviewer-briefs.md`. Run `/opencode-delegate --lane <rev-1|rev-2|rev-3> --cd <worktree>` in parallel, each with its own `--out-dir`, the same brief, and no sight of the others' findings. Every brief carries the scope block verbatim, with `PYTEST` as the test command; `rev-3`'s also carries the Guards add-on. Watch each `events.jsonl`. A reviewer that fails gets a spare lane (`config.md`).
-- **Triage.** If reviewers disagree, check the claim yourself and record the verdict before sending anything. Send confirmed critical issues to the implementer. Re-dispatch a reviewer only for complex bugs; fix 1-3 simple ones yourself and rerun only tests and lint.
+- **Review.** Three reviewers. Read `reviewer-briefs.md`. Run `/opencode-delegate --lane <rev-1|rev-2|rev-3> --cd <worktree>` in parallel, each with its own `--out-dir`, the same brief, and no sight of the others' findings. Every brief carries the scope block and the review brief verbatim, with `PYTEST` as the test command. Watch each `events.jsonl`. A reviewer that fails gets a spare lane (`config.md`).
+- **Triage.** If reviewers disagree, check the claim yourself and record the verdict before sending anything. Send confirmed issues to the implementer, rerun tests and lint, and repeat until clean. Re-dispatch a reviewer only for complex bugs; fix 1-3 simple ones yourself and rerun only tests and lint.
 - Run the touched tests yourself and read the output.
 
 **Exit:** `Step 2 done: <reviewers, findings fixed>`
@@ -74,7 +73,7 @@ Timeout or degraded output: follow `recovery.md` A and B.
 
 ## 4. Guards re-check
 
-- Triage the `## Guards` findings from Step 2B: check each against the code, fix the real ones, record rejected ones with a reason. Do not re-apply the guard checklists yourself.
+- Triage the guard and Karpathy findings from all three reviewers: check each against the code, fix the real ones, record rejected ones with a reason. Do not re-apply the guard checklists yourself.
 - After the last fix, run the touched test files once with `PYTEST`, and `GATES` on the changed files. A base check (new test fails on old code) runs only the new tests, once. Full gates run in Step 6.
 - Record memory and run `wolf-sync out --dry-run` (`openwolf.md`).
 
@@ -95,12 +94,18 @@ Timeout or degraded output: follow `recovery.md` A and B.
   git -C "$ROOT" fetch . TICKET_BRANCH:BASE
   ```
 - Run `wolf-sync out` before removing any worktree and paste its output in the report (`openwolf.md`). Judge its "orchestrator review" lines per `.claude/skills/openwolf-merge/SKILL.md`.
-- Clean up from `$ROOT`, not inside the worktree. `-D` after the ancestor check, because `-d` compares against the checked-out branch, not `BASE`:
+- Before cleanup, stop every process this lane started from inside the worktree (a throwaway Postgres, vitest, a dev server), by the PID you noted when you started it; note each PID at start. Never a broad kill by name, and never stop the OpenCode service while another lane runs.
+- Clean up from `$ROOT`, not inside the worktree. Check the ancestor first so an unlanded worktree is never force-deleted. `-D` because `-d` compares against the checked-out branch, not `BASE`:
   ```bash
   cd "$ROOT"
+  git merge-base --is-ancestor TICKET_BRANCH BASE || { echo "TICKET_BRANCH not in BASE; keep the worktree"; exit 1; }
   git worktree remove "$ROOT/.worktrees/TICKET"
-  git merge-base --is-ancestor TICKET_BRANCH BASE && git branch -D TICKET_BRANCH
+  [ -d "$ROOT/.worktrees/TICKET" ] && rm -rf "$ROOT/.worktrees/TICKET"
+  git worktree prune
+  git branch -D TICKET_BRANCH
+  ls "$ROOT/.worktrees"; git worktree list
   ```
+- If `git worktree remove` refuses because of modified or untracked files, stop and report; do not `rm -rf` past it. Paste the `ls` and `git worktree list` output in the report. Report a leftover directory only if it survives `rm -rf`, and name the holding process if you can find it.
 - Do not push or run `gh` in this step; Step 6 pushes and opens the PR.
 
 **Exit:** `Step 5 done: <SHA>`
@@ -109,13 +114,13 @@ Timeout or degraded output: follow `recovery.md` A and B.
 
 Do Steps 0-4, then stop and report: each `Step N done` line, `git diff --stat`, the proposed commit message, branch and worktree names, the real `GATES` and test output, and the `wolf-sync out --dry-run` output verbatim (or why the delta is empty). Do not commit, land or clean up until the caller messages you to do Step 5; do Step 6 only on its word. While OpenCode runs, wait for the relay's background-completion notification; if your turn would otherwise end, `Monitor` until `result.json` exists. A `/claude-delegate` child has no Skill, Agent or task tools and cannot commit: read each referenced skill's `SKILL.md` instead of invoking it.
 
-## 6. Final (after the last ticket)
+## 6. Final (after the last ticket of its PR group)
 
 **Goal:** whole-branch bug sweep and the repo's full gates.
 
-- Create the worktree `.worktrees/pr_ISSUE` at `BASE`'s tip (`git -C "$ROOT" worktree add "$ROOT/.worktrees/pr_ISSUE" PR_BRANCH`); the name is per issue so concurrent PRs never share one. `<start>` is `BASE`'s tip before the first ticket.
-- Run the final review over `<start>..BASE` in `pr_ISSUE`: main reviewer, debate, then the main reviewer's final call (`reviewer-briefs.md`, Final review). `SPEC` is `scratch/issue-ISSUE/plan.md`, `TEST_CMD` is `PYTEST`, and `REVIEW_DIR` is `$ROOT/scratch/issue-ISSUE/review/`. Fix the agreed findings through OpenCode, check contested ones yourself, rerun the gates. Design questions go in your report to the caller; reviewers never reach the user.
-- Rebase onto `origin/main`, then with `ENV` run the repo's pull-request checklist:
+- Create the worktree `.worktrees/pr_PR_SLUG` at `BASE`'s tip (`git -C "$ROOT" worktree add "$ROOT/.worktrees/pr_PR_SLUG" PR_BRANCH`); the name is per PR so concurrent PRs never share one. `<start>` is `BASE`'s tip before the group's first ticket.
+- Run the final review over `<start>..BASE` in `pr_PR_SLUG`: main reviewer, debate, then the main reviewer's final call (`reviewer-briefs.md`, Final review). `SPEC` is `scratch/issue-ISSUE/plan.md`, `TEST_CMD` is `PYTEST`, and `REVIEW_DIR` is `$ROOT/scratch/issue-ISSUE/pr-PR_SLUG/review/`. Fix the agreed findings through OpenCode, check contested ones yourself, rerun the gates. Design questions go in your report to the caller; reviewers never reach the user.
+- `git fetch origin`, rebase onto `origin/main` (so the PR sits on the last merged PR), then with `ENV` run the repo's pull-request checklist:
 - `pnpm exec tsc --noEmit`
 - `pnpm exec eslint .`
 - `pnpm exec prettier --check .`
@@ -125,6 +130,6 @@ Do Steps 0-4, then stop and report: each `Step N done` line, `git diff --stat`, 
 - `pnpm exec vite build`
 - `bash .claude/skills/commit/secret-scan.sh`
 - Grep docs and examples for each changed public symbol or default; list matches or record "no affected docs". Update README when behaviour or setup changes.
-- Write `$ROOT/scratch/issue-<ISSUE>/pr.md` following `.claude/skills/pr-compose/SKILL.md` (`Closes #ISSUE` only if every ticket is done). Remove `pr_ISSUE` once the user confirms, after `wolf-sync out`. Then run `.claude/skills/commit/secret-scan.sh`, push `PR_BRANCH` with `git push -u origin PR_BRANCH`, and open the PR with `gh pr create --body-file scratch/issue-ISSUE/pr.md`. Never merge it. Stop: the user reviews and merges.
+- Write `$ROOT/scratch/issue-<ISSUE>/pr-PR_SLUG/pr.md` following `.claude/skills/pr-compose/SKILL.md` (`Closes #ISSUE` only if this PR finishes the issue's last ticket, else `Refs #ISSUE`). Remove `pr_PR_SLUG` once the user confirms, after `wolf-sync out`. Then run `.claude/skills/commit/secret-scan.sh`, push `PR_BRANCH` with `git push -u origin PR_BRANCH`, and open the PR with `gh pr create --body-file scratch/issue-ISSUE/pr-PR_SLUG/pr.md`. Never merge it. Stop: the user reviews and merges.
 
 **Exit:** `Step 6 done: <gates, PR draft path>`
