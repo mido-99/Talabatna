@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { CatalogCategory, CatalogItem } from '../../shared/catalog';
 import type { Cart } from '../../shared/reducer';
 import { strings } from '../../shared/strings';
@@ -8,6 +8,7 @@ import { Row } from '../components/Row';
 import { Toast } from '../components/Toast';
 import { db, readCart, subscribeLocalData, type CatalogRow, type PurchaseCountRow } from '../db';
 import { frequentItems } from '../frequent';
+import { cartWithoutPending, getPending, subscribePending } from '../pendingRemove';
 import { requestPushPermissionOnce } from '../push';
 import { arabicCount } from '../quantity';
 import { createCatalogView, type CatalogView } from '../search';
@@ -47,6 +48,8 @@ export function AddPage({ onShowCart }: AddPageProps) {
     readonly item: CatalogItem | null;
     readonly name: string;
   } | null>(null);
+  const pendingRemove = useSyncExternalStore(subscribePending, getPending);
+  const visibleCart = useMemo(() => cartWithoutPending(cart, pendingRemove), [cart, pendingRemove]);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,7 +91,7 @@ export function AddPage({ onShowCart }: AddPageProps) {
 
   const addItem = useCallback(
     async (item: CatalogItem, steps: number): Promise<void> => {
-      const unit = addUnit(cart, item.slug, item.unit);
+      const unit = addUnit(visibleCart, item.slug, item.unit);
       setError(null);
       try {
         await withTimeout(
@@ -102,7 +105,7 @@ export function AddPage({ onShowCart }: AddPageProps) {
         setError(`${strings.errorStorage} (${failureName(caught)})`);
       }
     },
-    [cart],
+    [visibleCart],
   );
 
   function colorFor(item: CatalogItem): string {
@@ -182,13 +185,13 @@ export function AddPage({ onShowCart }: AddPageProps) {
           ) : (
             <ul className="flex flex-col gap-2">
               {results.map((item) => {
-                const unit = addUnit(cart, item.slug, item.unit);
+                const unit = addUnit(visibleCart, item.slug, item.unit);
                 return (
                   <Row
                     key={`${item.slug}:${unit}`}
                     item={item}
                     color={colorFor(item)}
-                    cart={cart}
+                    cart={visibleCart}
                     onAdd={(steps) => void addItem(item, steps)}
                     onEdit={() => setForm({ item, name: '' })}
                   />
@@ -260,13 +263,13 @@ export function AddPage({ onShowCart }: AddPageProps) {
               {collapsedCategories.has(category.slug) ? null : (
                 <ul className="flex flex-col gap-2">
                   {items.map((item) => {
-                    const unit = addUnit(cart, item.slug, item.unit);
+                    const unit = addUnit(visibleCart, item.slug, item.unit);
                     return (
                       <Row
                         key={`${item.slug}:${unit}`}
                         item={item}
                         color={category.color}
-                        cart={cart}
+                        cart={visibleCart}
                         onAdd={(steps) => void addItem(item, steps)}
                         onEdit={() => setForm({ item, name: '' })}
                       />

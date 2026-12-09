@@ -209,6 +209,9 @@ export const strings = {
   monthDecember: 'ديسمبر',
   settingsLinkCopy: 'انسخ الرابط',
   settingsLinkMakeNew: 'اعمل رابط جديد',
+  // Remove with a 3-second undo (ticket 02)
+  removeToast: 'شيلنا {name}',
+  removeUndo: 'تراجع',
 } as const;
 
 const serverErrorCodes = [

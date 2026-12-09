@@ -115,14 +115,15 @@ export async function openTab(page: Page, tab: 'cart' | 'add'): Promise<void> {
 /** Searches the Catalog on the Add page and taps the item's own add button. */
 export async function addFromAddPage(page: Page, item: CatalogItem): Promise<void> {
   await openTab(page, 'add');
-  await page.getByLabel(strings.addSearch).fill(item.name);
+  // The results section reuses the search label, so target the search box itself.
+  await page.getByRole('searchbox', { name: strings.addSearch }).fill(item.name);
   await page
     .getByRole('button', { name: `${strings.addAction} ${item.name}`, exact: true })
     .click();
   await expect(page.getByText(strings.toastAdded, { exact: true })).toBeVisible();
 }
 
-function cartCard(page: Page, slug: string): Locator {
+export function cartCard(page: Page, slug: string): Locator {
   return page.getByTestId(`cart-card-${slug}`);
 }
 

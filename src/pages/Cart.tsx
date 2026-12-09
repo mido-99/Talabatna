@@ -17,6 +17,14 @@ import {
 } from '../db';
 import { clearHighlightItem, getHighlightItem, subscribeHighlight } from '../highlight';
 import { contributorNames } from '../members';
+import {
+  cartWithoutPending,
+  flushRemove,
+  getPending,
+  onRemoveError,
+  requestRemove,
+  subscribePending,
+} from '../pendingRemove';
 import { arabicCount } from '../quantity';
 import { buildShareText, neededShareLines, whatsappShareUrl } from '../share';
 import { arrangeCart, type CartLine } from '../sort';
@@ -69,6 +77,7 @@ interface CartPageProps {
 export function CartPage({ onGoToAdd }: CartPageProps) {
   const cartData = useLiveData(readCartData, emptyCartData);
   const highlighted = useSyncExternalStore(subscribeHighlight, getHighlightItem);
+  const pendingRemove = useSyncExternalStore(subscribePending, getPending);
   const [selected, setSelected] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [laterOpen, setLaterOpen] = useState(false);
@@ -79,22 +88,27 @@ export function CartPage({ onGoToAdd }: CartPageProps) {
   useBackLayer(selected !== null, () => setSelected(null));
   useBackLayer(confirming, () => setConfirming(false));
 
+  const visibleCart = useMemo(
+    () => cartWithoutPending(cartData.cart, pendingRemove),
+    [cartData.cart, pendingRemove],
+  );
   const arrangement = useMemo(
     () =>
       arrangeCart({
-        cart: cartData.cart,
+        cart: visibleCart,
         catalog: cartData.catalog,
         sort: cartData.sort,
       }),
-    [cartData],
+    [cartData.catalog, cartData.sort, visibleCart],
   );
-  const boughtCount = countState(cartData.cart, 'bought');
+  const boughtCount = countState(visibleCart, 'bought');
   const shareLines = useMemo(
-    () => neededShareLines(cartData.cart, cartData.catalog),
-    [cartData.cart, cartData.catalog],
+    () => neededShareLines(visibleCart, cartData.catalog),
+    [visibleCart, cartData.catalog],
   );
-  const highlightedInCart =
-    highlighted !== null && cartData.ready && cartData.cart.has(highlighted);
+  const highlightedInCart = highlighted !== null && cartData.ready && visibleCart.has(highlighted);
+
+  useEffect(() => onRemoveError(() => setError(strings.errorGeneric)), []);
 
   useEffect(() => {
     if (!highlightedInCart || highlighted === null) {
@@ -151,7 +165,10 @@ export function CartPage({ onGoToAdd }: CartPageProps) {
 
   function finishTrip(): void {
     setConfirming(false);
-    void runOp(() => submitOp({ type: 'finish_trip' }));
+    void runOp(async () => {
+      await flushRemove();
+      await submitOp({ type: 'finish_trip' });
+    });
   }
 
   function renderLine(line: CartLine) {
@@ -176,7 +193,7 @@ export function CartPage({ onGoToAdd }: CartPageProps) {
         <p className="flex flex-1 items-center justify-center text-lg font-bold opacity-60">
           {strings.loading}
         </p>
-      ) : cartData.cart.size === 0 ? (
+      ) : visibleCart.size === 0 ? (
         <div className="flex flex-1 items-center justify-center px-4 py-6">
           <EmptyCart onGoToAdd={onGoToAdd} />
         </div>
@@ -242,6 +259,10 @@ export function CartPage({ onGoToAdd }: CartPageProps) {
           key={selectedLine.item.slug}
           line={selectedLine}
           members={cartData.members}
+          onRemove={(slug) => {
+            setSelected(null);
+            void requestRemove(slug, selectedLine.item.name);
+          }}
           onClose={() => setSelected(null)}
         />
       )}

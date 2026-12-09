@@ -13,6 +13,7 @@ import { failureName, withTimeout } from './timeout';
 import { guardRoot } from './backStack';
 import { Toast } from './components/Toast';
 import { setHighlightItem } from './highlight';
+import { getPending, removeUndoWindowMs, subscribePending, undoRemove } from './pendingRemove';
 import { useBackLayer } from './useBackLayer';
 import { AddPage } from './pages/Add';
 import { CartPage } from './pages/Cart';
@@ -33,6 +34,7 @@ export function App({ pwa }: { readonly pwa: Pwa }) {
   const [exitHint, setExitHint] = useState(0);
   const client = useMemo(() => createSyncClient(), []);
   const syncState = useSyncExternalStore(client.subscribe, client.getState);
+  const pendingRemove = useSyncExternalStore(subscribePending, getPending);
 
   useEffect(() => {
     let cancelled = false;
@@ -177,6 +179,16 @@ export function App({ pwa }: { readonly pwa: Pwa }) {
       {exitHint === 0 ? null : (
         <Toast key={exitHint} message={strings.backAgainToExit} onDismiss={() => setExitHint(0)} />
       )}
+      {pendingRemove === null ? null : (
+        <Toast
+          key={pendingRemove.id}
+          message={strings.removeToast.replace('{name}', pendingRemove.name)}
+          action={{ label: strings.removeUndo, onClick: undoRemove }}
+          onDismiss={keepPendingRemove}
+          durationMs={removeUndoWindowMs}
+          positionClassName="bottom-44"
+        />
+      )}
       {settingsOpen ? (
         <SettingsPage
           theme={theme}
@@ -190,6 +202,12 @@ export function App({ pwa }: { readonly pwa: Pwa }) {
     </div>
   );
 }
+
+/**
+ * The store's 3-second timer ends the remove toast, and only تراجع may undo the
+ * remove, so dismissing the toast must never commit anything.
+ */
+function keepPendingRemove(): void {}
 
 function UpdatePrompt({ onUpdate }: { readonly onUpdate: () => void }) {
   return (
