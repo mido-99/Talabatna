@@ -14,10 +14,11 @@ const maxNoteLength = 200;
 interface DetailSheetProps {
   readonly line: CartLine;
   readonly members: ReadonlyMap<string, string>;
+  readonly onRemove: (slug: string) => void;
   readonly onClose: () => void;
 }
 
-export function DetailSheet({ line, members, onClose }: DetailSheetProps) {
+export function DetailSheet({ line, members, onRemove, onClose }: DetailSheetProps) {
   const { entry, item, category } = line;
   const now = useNow();
   const [note, setNote] = useState(entry.note);
@@ -116,10 +117,8 @@ export function DetailSheet({ line, members, onClose }: DetailSheetProps) {
   }
 
   function removeItem(): void {
-    void submitAction(async () => {
-      await submitOp({ type: 'remove', item: item.slug });
-      onCloseRef.current();
-    });
+    onRemove(item.slug);
+    onClose();
   }
 
   const contributorLines = entry.contributors.flatMap((id) => {

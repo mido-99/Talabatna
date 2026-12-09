@@ -18,7 +18,7 @@ import { strings } from '../../shared/strings';
 import { quantityLabel } from '../../src/quantity';
 import { appUrl, resetPath, setupKey } from './config';
 
-export { seedItem } from './catalog';
+export { seedCategory, seedCategoryItems, seedItem } from './catalog';
 
 export interface Phone {
   readonly context: BrowserContext;
@@ -115,14 +115,15 @@ export async function openTab(page: Page, tab: 'cart' | 'add'): Promise<void> {
 /** Searches the Catalog on the Add page and taps the item's own add button. */
 export async function addFromAddPage(page: Page, item: CatalogItem): Promise<void> {
   await openTab(page, 'add');
-  await page.getByLabel(strings.addSearch).fill(item.name);
+  // The results section reuses the search label, so target the search box itself.
+  await page.getByRole('searchbox', { name: strings.addSearch }).fill(item.name);
   await page
     .getByRole('button', { name: `${strings.addAction} ${item.name}`, exact: true })
     .click();
   await expect(page.getByText(strings.toastAdded, { exact: true })).toBeVisible();
 }
 
-function cartCard(page: Page, slug: string): Locator {
+export function cartCard(page: Page, slug: string): Locator {
   return page.getByTestId(`cart-card-${slug}`);
 }
 
@@ -140,8 +141,7 @@ export async function expectCartQuantity(
 /**
  * Drags a Cart card with real mouse pointer events. Asserts mid-drag that the
  * patch moved with the finger: its bounding box shifted by about `dx` and in
- * the drag's physical direction, which holds in both swipe mappings, then
- * releases.
+ * the drag's physical direction, whatever the side's action is, then releases.
  */
 export async function dragCard(page: Page, slug: string, dx: number): Promise<void> {
   const card = cartCard(page, slug);
@@ -192,9 +192,12 @@ export async function expectPressed(
   );
 }
 
-/** Opens the collapsed Later section; the card only mounts once expanded. */
+/**
+ * Taps the Later header; its accessible name starts with the Later title,
+ * followed by the count that stays visible while folded.
+ */
 export async function expandLater(page: Page): Promise<void> {
-  await page.getByRole('button', { name: new RegExp(`^${strings.cartLaterShow}`) }).click();
+  await page.getByRole('button', { name: new RegExp(`^${strings.cartLater}`) }).click();
 }
 
 function settingsDialog(page: Page): Locator {

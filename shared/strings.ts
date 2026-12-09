@@ -74,8 +74,6 @@ export const strings = {
   cartLater: 'مش دلوقتي',
   cartAddedBy: 'ضافها',
   cartNamesSeparator: '، ',
-  cartLaterShow: 'اعرض',
-  cartLaterHide: 'اقفل',
   sortLabel: 'ترتيب',
   sortCategory: 'التصنيف',
   sortLastAdded: 'الأحدث',
@@ -119,11 +117,10 @@ export const strings = {
   settingsNameHint: 'الاسم ده بيظهر لباقي العيلة',
   settingsNameInvalid: 'اكتب اسم من حرف لحد ٤٠ حرف',
   settingsNameSaved: 'الاسم اتغير',
-  settingsSwipe: 'السحب',
-  settingsSwipeDefault: 'عادي',
-  settingsSwipeFlipped: 'معكوس',
-  settingsSwipeHintDefault: 'سحب يمين معناه اتشريت، والشمال معناه مش دلوقتي',
-  settingsSwipeHintFlipped: 'سحب شمال معناه اتشريت، واليمين معناه مش دلوقتي',
+  settingsSwipeRight: 'سحب يمين',
+  settingsSwipeLeft: 'سحب شمال',
+  swipeActionRemove: 'شيله من السلة',
+  swipeActionNone: 'ولا حاجة',
   settingsSort: 'ترتيب السلة',
   settingsMembers: 'أفراد العيلة',
   settingsYou: 'إنت',
@@ -211,6 +208,9 @@ export const strings = {
   monthDecember: 'ديسمبر',
   settingsLinkCopy: 'انسخ الرابط',
   settingsLinkMakeNew: 'اعمل رابط جديد',
+  // Remove with a 3-second undo (ticket 02)
+  removeToast: 'شيلنا {name}',
+  removeUndo: 'تراجع',
 } as const;
 
 const serverErrorCodes = [

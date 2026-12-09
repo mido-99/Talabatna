@@ -17,18 +17,25 @@ import {
   getSetting,
   notifyLocalData,
   readSession,
+  readSwipeActions,
   writeMembers,
   writeSetting,
+  writeSwipeSide,
   type CartSort,
   type CatalogRow,
   type MemberRow,
   type Session,
-  type SwipeMapping,
   type Theme,
 } from '../db';
 import { buildFamilyLink } from '../familyLink';
 import { regenerateAndRememberLink } from '../familyLinkStorage';
 import { submitCatalogOp } from '../sync';
+import {
+  defaultSwipeActions,
+  type SwipeAction,
+  type SwipeActions,
+  type SwipeSide,
+} from '../swipeActions';
 import { useLiveData } from '../useLiveData';
 import { NotificationSetting } from './NotificationSetting';
 import { CatalogManager } from './SettingsCatalog';
@@ -38,6 +45,7 @@ import {
   MembersList,
   SettingsRow,
   SettingsSection,
+  SwipeActionRows,
 } from './SettingsRows';
 import { canLeaveFamily, canRemoveMember, cleanMemberName } from './settingsRules';
 
@@ -45,11 +53,6 @@ const themeChoices: readonly { readonly id: Theme; readonly label: string }[] = 
   { id: 'system', label: strings.themeSystem },
   { id: 'light', label: strings.themeLight },
   { id: 'dark', label: strings.themeDark },
-];
-
-const swipeChoices: readonly { readonly id: SwipeMapping; readonly label: string }[] = [
-  { id: 'default', label: strings.settingsSwipeDefault },
-  { id: 'flipped', label: strings.settingsSwipeFlipped },
 ];
 
 const sortChoices: readonly { readonly id: CartSort; readonly label: string }[] = [
@@ -67,7 +70,7 @@ const catalogColor = '#2f6fd6';
 interface SettingsData {
   readonly ready: boolean;
   readonly session: Session | null;
-  readonly swipe: SwipeMapping;
+  readonly actions: SwipeActions;
   readonly sort: CartSort;
   readonly members: readonly MemberRow[];
   readonly catalogRows: readonly CatalogRow[];
@@ -77,7 +80,7 @@ interface SettingsData {
 const emptySettingsData: SettingsData = {
   ready: false,
   session: null,
-  swipe: 'default',
+  actions: defaultSwipeActions,
   sort: 'category',
   members: [],
   catalogRows: [],
@@ -85,9 +88,9 @@ const emptySettingsData: SettingsData = {
 };
 
 async function readSettingsData(): Promise<SettingsData> {
-  const [session, swipe, sort, members, catalogRows, savedLink] = await Promise.all([
+  const [session, actions, sort, members, catalogRows, savedLink] = await Promise.all([
     readSession(),
-    getSetting('swipeMapping'),
+    readSwipeActions(),
     getSetting('cartSort'),
     db.members.toArray(),
     db.catalogOverrides.toArray(),
@@ -97,7 +100,7 @@ async function readSettingsData(): Promise<SettingsData> {
   return {
     ready: true,
     session,
-    swipe: swipe ?? 'default',
+    actions,
     sort: sort ?? 'category',
     members,
     catalogRows,
@@ -247,8 +250,8 @@ export function SettingsPage({
     })();
   }
 
-  function changeSwipe(mapping: SwipeMapping): void {
-    runSetting(() => writeSetting('swipeMapping', mapping));
+  function changeSwipeAction(side: SwipeSide, action: SwipeAction): void {
+    runSetting(() => writeSwipeSide(side, action));
   }
 
   function changeSort(sort: CartSort): void {
@@ -547,23 +550,11 @@ export function SettingsPage({
             </SettingsSection>
 
             <SettingsSection title={strings.settingsCartSection} icon="🧺" color={cartColor}>
-              <SettingsRow
-                icon="↔️"
-                label={strings.settingsSwipe}
+              <SwipeActionRows
+                actions={data.actions}
                 color={cartColor}
-                hint={
-                  data.swipe === 'default'
-                    ? strings.settingsSwipeHintDefault
-                    : strings.settingsSwipeHintFlipped
-                }
-              >
-                <ChoiceGroup
-                  label={strings.settingsSwipe}
-                  choices={swipeChoices}
-                  value={data.swipe}
-                  onChange={changeSwipe}
-                />
-              </SettingsRow>
+                onChange={changeSwipeAction}
+              />
               <SettingsRow icon="↕️" label={strings.settingsSort} color={cartColor}>
                 <ChoiceGroup
                   label={strings.settingsSort}

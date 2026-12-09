@@ -7,7 +7,7 @@ import { clearLocalData, getSetting, writeSetting } from '../db';
 import { composeFamilyLink } from '../familyLink';
 import { regenerateAndRememberLink } from '../familyLinkStorage';
 import { createSyncClient } from '../sync';
-import { FamilyLinkPanel, MembersList } from './SettingsRows';
+import { FamilyLinkPanel, MembersList, SwipeActionRows } from './SettingsRows';
 import { canLeaveFamily, canRemoveMember, cleanMemberName } from './settingsRules';
 
 describe('settings rules', () => {
@@ -61,6 +61,31 @@ describe('settings rules', () => {
     expect(composeFamilyLink('https://talabatna.example/?tab=cart#top', 'secret-1')).toBe(
       'https://talabatna.example/?link=secret-1',
     );
+  });
+});
+
+describe('settings rows', () => {
+  it('renders both swipe rows', () => {
+    const html = renderToString(
+      <SwipeActionRows
+        actions={{ right: 'bought', left: 'later' }}
+        color="#b3261e"
+        onChange={() => undefined}
+      />,
+    );
+
+    expect(html.match(/role="group"/g)).toHaveLength(2);
+    expect(html).toContain(strings.settingsSwipeRight);
+    expect(html).toContain(strings.settingsSwipeLeft);
+    for (const label of [
+      strings.detailBought,
+      strings.detailLater,
+      strings.swipeActionRemove,
+      strings.swipeActionNone,
+    ]) {
+      expect(html.split(label)).toHaveLength(3);
+    }
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(2);
   });
 });
 

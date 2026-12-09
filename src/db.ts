@@ -2,6 +2,13 @@ import Dexie, { type EntityTable } from 'dexie';
 import type { CartState, SyncOp } from '../shared/ops';
 import type { CartEntry } from '../shared/reducer';
 import type { UnitId } from '../shared/units';
+import {
+  encodeSwipeActions,
+  parseSwipeActions,
+  type SwipeAction,
+  type SwipeActions,
+  type SwipeSide,
+} from './swipeActions';
 
 export type Theme = 'system' | 'light' | 'dark';
 
@@ -70,7 +77,9 @@ export interface Settings {
   memberName: string;
   theme: Theme;
   version: number;
-  swipeMapping: SwipeMapping;
+  swipeActions: string;
+  /** Read only when `swipeActions` is missing or unreadable; never rewritten. */
+  swipeMapping?: SwipeMapping;
   cartSort: CartSort;
   familyLinkSecret: string;
 }
@@ -172,9 +181,37 @@ export async function getSetting<K extends keyof Settings>(
 
 export async function writeSetting<K extends keyof Settings>(
   key: K,
-  value: Settings[K],
+  value: NonNullable<Settings[K]>,
 ): Promise<void> {
-  await db.settings.put({ key, value });
+  // NonNullable keeps the optional legacy key from accepting undefined; Dexie
+  // rows store the concrete string or number the caller passed.
+  await db.settings.put({ key, value: value as string | number });
+}
+
+/**
+ * The two sides' swipe actions. The legacy `swipeMapping` row is only read, so
+ * a phone that had default or flipped swipes keeps its behaviour.
+ */
+export async function readSwipeActions(): Promise<SwipeActions> {
+  const [stored, legacy] = await db.settings.bulkGet(['swipeActions', 'swipeMapping']);
+  const storedValue = typeof stored?.value === 'string' ? stored.value : undefined;
+  return parseSwipeActions(storedValue, legacyMapping(legacy?.value));
+}
+
+export async function writeSwipeActions(actions: SwipeActions): Promise<void> {
+  await db.settings.put({ key: 'swipeActions', value: encodeSwipeActions(actions) });
+}
+
+/** Changes one side against the stored value, so a quick second change keeps the first. */
+export async function writeSwipeSide(side: SwipeSide, action: SwipeAction): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    const current = await readSwipeActions();
+    await writeSwipeActions({ ...current, [side]: action });
+  });
+}
+
+function legacyMapping(value: string | number | undefined): SwipeMapping | undefined {
+  return value === 'default' || value === 'flipped' ? value : undefined;
 }
 
 export async function saveSession(session: Session, familyLinkSecret?: string): Promise<void> {

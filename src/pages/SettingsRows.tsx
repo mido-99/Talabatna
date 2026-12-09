@@ -2,6 +2,7 @@ import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { strings } from '../../shared/strings';
 import type { MemberSummary } from '../api';
 import { readableInk } from '../ink';
+import type { SwipeAction, SwipeActions, SwipeSide } from '../swipeActions';
 
 interface SettingsSectionProps {
   readonly title: string;
@@ -103,6 +104,43 @@ export function ChoiceGroup<T extends string>({
         </button>
       ))}
     </div>
+  );
+}
+
+const swipeActionChoices: readonly { readonly id: SwipeAction; readonly label: string }[] = [
+  { id: 'bought', label: strings.detailBought },
+  { id: 'later', label: strings.detailLater },
+  { id: 'remove', label: strings.swipeActionRemove },
+  { id: 'none', label: strings.swipeActionNone },
+];
+
+interface SwipeActionRowsProps {
+  readonly actions: SwipeActions;
+  readonly color: string;
+  readonly onChange: (side: SwipeSide, action: SwipeAction) => void;
+}
+
+/** One row per physical side; each side picks its own action. */
+export function SwipeActionRows({ actions, color, onChange }: SwipeActionRowsProps) {
+  return (
+    <>
+      <SettingsRow icon="➡️" label={strings.settingsSwipeRight} color={color}>
+        <ChoiceGroup
+          label={strings.settingsSwipeRight}
+          choices={swipeActionChoices}
+          value={actions.right}
+          onChange={(action) => onChange('right', action)}
+        />
+      </SettingsRow>
+      <SettingsRow icon="⬅️" label={strings.settingsSwipeLeft} color={color}>
+        <ChoiceGroup
+          label={strings.settingsSwipeLeft}
+          choices={swipeActionChoices}
+          value={actions.left}
+          onChange={(action) => onChange('left', action)}
+        />
+      </SettingsRow>
+    </>
   );
 }
 

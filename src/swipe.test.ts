@@ -1,22 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isHorizontalDrag, swipeDirection, swipeStateFor } from './swipe';
+import { isHorizontalDrag, swipeDirection } from './swipe';
 
 describe('swipe', () => {
-  it('right swipe is bought by default in RTL', () => {
+  it('a horizontal drag resolves to a physical direction', () => {
     expect(swipeDirection(60, 6)).toBe('right');
-    expect(swipeStateFor('needed', 'right', 'default')).toBe('bought');
-    expect(swipeStateFor('needed', 'left', 'default')).toBe('later');
-  });
-
-  it('flipped mapping flips only interpretation', () => {
     expect(swipeDirection(-60, 6)).toBe('left');
-    expect(swipeStateFor('needed', 'right', 'flipped')).toBe('later');
-    expect(swipeStateFor('needed', 'left', 'flipped')).toBe('bought');
-  });
-
-  it('swiping a bought card again undoes it', () => {
-    expect(swipeStateFor('bought', 'right', 'default')).toBe('needed');
-    expect(swipeStateFor('bought', 'left', 'default')).toBe('later');
   });
 
   it('a mostly vertical or short drag is not a swipe', () => {

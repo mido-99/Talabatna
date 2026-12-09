@@ -6,7 +6,6 @@ interface SectionProps {
   readonly color: string;
   readonly meta?: string;
   readonly collapsed?: boolean;
-  readonly toggleLabel?: string;
   readonly onToggle?: () => void;
   readonly children: ReactNode;
 }
@@ -21,11 +20,16 @@ export function Section({
   color,
   meta,
   collapsed = false,
-  toggleLabel,
   onToggle,
   children,
 }: SectionProps) {
   const ink = readableInk(color);
+  const countPill =
+    meta === undefined ? null : (
+      <span className="rounded-full bg-[#fffaf0] px-2.5 py-1 text-sm font-black text-[#1c2a5e]">
+        {meta}
+      </span>
+    );
   const listRef = useRef<HTMLDivElement>(null);
   const previousTops = useRef(new Map<string, number>());
 
@@ -64,27 +68,37 @@ export function Section({
       className="rounded-[22px] p-3 shadow-[0_2px_10px_rgba(28,42,94,0.2)]"
       style={{ backgroundColor: color }}
     >
-      <header className="flex min-h-12 items-center justify-between gap-2 px-1">
-        <h2 className="text-xl font-black" style={{ color: ink }}>
-          {title}
-        </h2>
-        {meta === undefined ? null : (
-          <span className="rounded-full bg-[#fffaf0] px-2.5 py-1 text-sm font-black text-[#1c2a5e]">
-            {meta}
-          </span>
-        )}
-        {onToggle === undefined ? null : (
-          <button
-            type="button"
-            aria-expanded={!collapsed}
-            onClick={onToggle}
-            className="min-h-12 rounded-full bg-black/15 px-4 text-base font-bold"
-            style={{ color: ink }}
-          >
-            {toggleLabel}
-          </button>
-        )}
-      </header>
+      {onToggle === undefined ? (
+        <header className="flex min-h-12 items-center justify-between gap-2 px-1">
+          <h2 className="text-xl font-black" style={{ color: ink }}>
+            {title}
+          </h2>
+          {countPill}
+        </header>
+      ) : (
+        <header className="flex min-h-12 items-center px-1">
+          <h2 className="w-full">
+            <button
+              type="button"
+              aria-expanded={!collapsed}
+              onClick={onToggle}
+              className="flex min-h-12 w-full items-center gap-2 text-start"
+              style={{ color: ink }}
+            >
+              <span className="text-xl font-black">{title}</span>
+              {countPill}
+              <span
+                aria-hidden="true"
+                className={`ms-auto text-xl leading-none transition-transform motion-reduce:transition-none ${
+                  collapsed ? 'rotate-90' : ''
+                }`}
+              >
+                ▾
+              </span>
+            </button>
+          </h2>
+        </header>
+      )}
       {collapsed ? null : (
         <div ref={listRef} className="mt-2 flex flex-col gap-2.5">
           {children}

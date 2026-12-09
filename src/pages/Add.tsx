@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { CatalogCategory, CatalogItem } from '../../shared/catalog';
 import type { Cart } from '../../shared/reducer';
 import { strings } from '../../shared/strings';
@@ -8,7 +8,9 @@ import { Row } from '../components/Row';
 import { Toast } from '../components/Toast';
 import { db, readCart, subscribeLocalData, type CatalogRow, type PurchaseCountRow } from '../db';
 import { frequentItems } from '../frequent';
+import { cartWithoutPending, getPending, subscribePending } from '../pendingRemove';
 import { requestPushPermissionOnce } from '../push';
+import { arabicCount } from '../quantity';
 import { createCatalogView, type CatalogView } from '../search';
 import { addUnit, initialSteps } from '../stepper';
 import { submitCatalogOp, submitOp } from '../sync';
@@ -38,11 +40,16 @@ export function AddPage({ onShowCart }: AddPageProps) {
   const [query, setQuery] = useState('');
   const [toast, setToast] = useState<ToastState | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [collapsedCategories, setCollapsedCategories] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const toastId = useRef(0);
   const [form, setForm] = useState<{
     readonly item: CatalogItem | null;
     readonly name: string;
   } | null>(null);
+  const pendingRemove = useSyncExternalStore(subscribePending, getPending);
+  const visibleCart = useMemo(() => cartWithoutPending(cart, pendingRemove), [cart, pendingRemove]);
 
   useEffect(() => {
     let cancelled = false;
@@ -84,6 +91,8 @@ export function AddPage({ onShowCart }: AddPageProps) {
 
   const addItem = useCallback(
     async (item: CatalogItem, steps: number): Promise<void> => {
+      // The real Cart, not the one hiding a pending remove: submitOp reduces
+      // against the real entry, and a Unit that differs from it drops the add.
       const unit = addUnit(cart, item.slug, item.unit);
       setError(null);
       try {
@@ -107,6 +116,18 @@ export function AddPage({ onShowCart }: AddPageProps) {
 
   function addOneWholeUnit(item: CatalogItem): void {
     void addItem(item, initialSteps());
+  }
+
+  function toggleCategory(slug: string): void {
+    setCollapsedCategories((current) => {
+      const next = new Set(current);
+      if (next.has(slug)) {
+        next.delete(slug);
+      } else {
+        next.add(slug);
+      }
+      return next;
+    });
   }
 
   let toastAction: { readonly label: string; readonly onClick: () => void } | undefined;
@@ -166,13 +187,13 @@ export function AddPage({ onShowCart }: AddPageProps) {
           ) : (
             <ul className="flex flex-col gap-2">
               {results.map((item) => {
-                const unit = addUnit(cart, item.slug, item.unit);
+                const unit = addUnit(visibleCart, item.slug, item.unit);
                 return (
                   <Row
                     key={`${item.slug}:${unit}`}
                     item={item}
                     color={colorFor(item)}
-                    cart={cart}
+                    cart={visibleCart}
                     onAdd={(steps) => void addItem(item, steps)}
                     onEdit={() => setForm({ item, name: '' })}
                   />
@@ -215,32 +236,49 @@ export function AddPage({ onShowCart }: AddPageProps) {
               aria-labelledby={`category-${category.slug}`}
               className="flex flex-col gap-2"
             >
-              <h2
-                id={`category-${category.slug}`}
-                className="flex items-center gap-2 text-xl font-black"
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-3 w-8 rounded-full"
-                  style={{ backgroundColor: category.color }}
-                />
-                {category.name}
+              <h2 id={`category-${category.slug}`} className="text-xl font-black">
+                <button
+                  type="button"
+                  aria-expanded={!collapsedCategories.has(category.slug)}
+                  onClick={() => toggleCategory(category.slug)}
+                  className="flex min-h-12 w-full items-center gap-2 text-start"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-3 w-8 rounded-full"
+                    style={{ backgroundColor: category.color }}
+                  />
+                  {category.name}
+                  <span className="rounded-full bg-[#fffaf0] px-2.5 py-1 text-sm font-black text-[#1c2a5e]">
+                    {arabicCount(items.length)}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`ms-auto text-xl leading-none transition-transform motion-reduce:transition-none ${
+                      collapsedCategories.has(category.slug) ? 'rotate-90' : ''
+                    }`}
+                  >
+                    ▾
+                  </span>
+                </button>
               </h2>
-              <ul className="flex flex-col gap-2">
-                {items.map((item) => {
-                  const unit = addUnit(cart, item.slug, item.unit);
-                  return (
-                    <Row
-                      key={`${item.slug}:${unit}`}
-                      item={item}
-                      color={category.color}
-                      cart={cart}
-                      onAdd={(steps) => void addItem(item, steps)}
-                      onEdit={() => setForm({ item, name: '' })}
-                    />
-                  );
-                })}
-              </ul>
+              {collapsedCategories.has(category.slug) ? null : (
+                <ul className="flex flex-col gap-2">
+                  {items.map((item) => {
+                    const unit = addUnit(visibleCart, item.slug, item.unit);
+                    return (
+                      <Row
+                        key={`${item.slug}:${unit}`}
+                        item={item}
+                        color={category.color}
+                        cart={visibleCart}
+                        onAdd={(steps) => void addItem(item, steps)}
+                        onEdit={() => setForm({ item, name: '' })}
+                      />
+                    );
+                  })}
+                </ul>
+              )}
             </section>
           ))}
         </>

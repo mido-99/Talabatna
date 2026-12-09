@@ -1,6 +1,8 @@
+import type { Locator } from '@playwright/test';
 import { strings } from '../shared/strings';
 import {
   addFromAddPage,
+  cartCard,
   closeDetail,
   closeSettings,
   createFamily,
@@ -17,7 +19,14 @@ import { ownerName } from './support/config';
 
 skipWithoutDatabase();
 
-test('default mapping: a right drag is Bought, a left drag is Later, and a second Bought swipe undoes it', async ({
+async function chooseSwipeAction(settings: Locator, row: string, action: string): Promise<void> {
+  const group = settings.getByRole('group', { name: row });
+  const choice = group.getByRole('button', { name: action, exact: true });
+  await choice.click();
+  await expect(choice).toHaveAttribute('aria-pressed', 'true');
+}
+
+test('default actions: a right drag is Bought, a left drag is Later, and a second Bought swipe undoes it', async ({
   browser,
   phones,
 }) => {
@@ -46,7 +55,7 @@ test('default mapping: a right drag is Bought, a left drag is Later, and a secon
   await closeDetail(dialog);
 });
 
-test('flipped mapping keeps the card under the finger and swaps the meaning', async ({
+test('choosing right Later and left Bought keeps the card under the finger', async ({
   browser,
   phones,
 }) => {
@@ -57,11 +66,8 @@ test('flipped mapping keeps the card under the finger and swaps the meaning', as
   await openTab(page, 'cart');
 
   const settings = await openSettings(page);
-  const swipeGroup = settings.getByRole('group', { name: strings.settingsSwipe });
-  await swipeGroup.getByRole('button', { name: strings.settingsSwipeFlipped, exact: true }).click();
-  await expect(
-    swipeGroup.getByRole('button', { name: strings.settingsSwipeFlipped, exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  await chooseSwipeAction(settings, strings.settingsSwipeRight, strings.detailLater);
+  await chooseSwipeAction(settings, strings.settingsSwipeLeft, strings.detailBought);
   await closeSettings(settings);
 
   // The card follows the finger to the right, but right now means Later.
@@ -76,6 +82,68 @@ test('flipped mapping keeps the card under the finger and swaps the meaning', as
   await dragCard(page, tomato.slug, -72);
   dialog = await openDetail(page, tomato);
   await expectPressed(dialog, strings.detailBought, true);
+  await closeDetail(dialog);
+});
+
+test('a remove side removes with undo', async ({ browser, phones }) => {
+  const tomato = seedItem('tomato');
+  const { page } = await phones.open(browser);
+  await createFamily(page, ownerName);
+  await addFromAddPage(page, tomato);
+  await openTab(page, 'cart');
+
+  // Bought first, so the remove provably works from a Bought card too.
+  await dragCard(page, tomato.slug, 72);
+  const dialog = await openDetail(page, tomato);
+  await expectPressed(dialog, strings.detailBought, true);
+  await closeDetail(dialog);
+
+  const settings = await openSettings(page);
+  await chooseSwipeAction(settings, strings.settingsSwipeRight, strings.swipeActionRemove);
+  await closeSettings(settings);
+
+  await dragCard(page, tomato.slug, 72);
+
+  const toast = page.getByText(strings.removeToast.replace('{name}', tomato.name));
+  await expect(toast).toBeVisible();
+  await expect(cartCard(page, tomato.slug)).toBeHidden();
+
+  await page.getByRole('button', { name: strings.removeUndo, exact: true }).click();
+
+  await expect(cartCard(page, tomato.slug)).toBeVisible();
+  await expect(toast).toBeHidden();
+});
+
+test('a none side snaps back and a tap still opens the sheet', async ({ browser, phones }) => {
+  const tomato = seedItem('tomato');
+  const { page } = await phones.open(browser);
+  await createFamily(page, ownerName);
+  await addFromAddPage(page, tomato);
+  await openTab(page, 'cart');
+
+  const settings = await openSettings(page);
+  await chooseSwipeAction(settings, strings.settingsSwipeRight, strings.swipeActionNone);
+  await closeSettings(settings);
+
+  const card = cartCard(page, tomato.slug);
+  const before = await card.boundingBox();
+  if (before === null) {
+    throw new Error(`Cart card "${tomato.slug}" has no bounding box`);
+  }
+  await dragCard(page, tomato.slug, 72);
+
+  await expect
+    .poll(async () => {
+      const after = await card.boundingBox();
+      return after !== null && Math.abs(after.x - before.x) <= 1;
+    })
+    .toBe(true);
+  // The drag still suppresses its own click, so no sheet opened.
+  await expect(page.getByRole('dialog', { name: tomato.name })).toHaveCount(0);
+
+  const dialog = await openDetail(page, tomato);
+  await expectPressed(dialog, strings.detailBought, false);
+  await expectPressed(dialog, strings.detailLater, false);
   await closeDetail(dialog);
 });
 
