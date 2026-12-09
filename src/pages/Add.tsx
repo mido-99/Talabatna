@@ -5,6 +5,7 @@ import { strings } from '../../shared/strings';
 import { ItemForm } from '../components/ItemForm';
 import { failureName, withTimeout } from '../timeout';
 import { Row } from '../components/Row';
+import { Section } from '../components/Section';
 import { Toast } from '../components/Toast';
 import { db, readCart, subscribeLocalData, type CatalogRow, type PurchaseCountRow } from '../db';
 import { frequentItems } from '../frequent';
@@ -231,55 +232,30 @@ export function AddPage({ onShowCart }: AddPageProps) {
           )}
 
           {groups.map(({ category, items }) => (
-            <section
+            <Section
               key={category.slug}
-              aria-labelledby={`category-${category.slug}`}
-              className="flex flex-col gap-2"
+              title={category.name}
+              color={category.color}
+              meta={arabicCount(items.length)}
+              collapsed={collapsedCategories.has(category.slug)}
+              onToggle={() => toggleCategory(category.slug)}
             >
-              <h2 id={`category-${category.slug}`} className="text-xl font-black">
-                <button
-                  type="button"
-                  aria-expanded={!collapsedCategories.has(category.slug)}
-                  onClick={() => toggleCategory(category.slug)}
-                  className="flex min-h-12 w-full items-center gap-2 text-start"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="h-3 w-8 rounded-full"
-                    style={{ backgroundColor: category.color }}
-                  />
-                  {category.name}
-                  <span className="rounded-full bg-[#fffaf0] px-2.5 py-1 text-sm font-black text-[#1c2a5e]">
-                    {arabicCount(items.length)}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className={`ms-auto text-xl leading-none transition-transform motion-reduce:transition-none ${
-                      collapsedCategories.has(category.slug) ? 'rotate-90' : ''
-                    }`}
-                  >
-                    ▾
-                  </span>
-                </button>
-              </h2>
-              {collapsedCategories.has(category.slug) ? null : (
-                <ul className="flex flex-col gap-2">
-                  {items.map((item) => {
-                    const unit = addUnit(visibleCart, item.slug, item.unit);
-                    return (
-                      <Row
-                        key={`${item.slug}:${unit}`}
-                        item={item}
-                        color={category.color}
-                        cart={visibleCart}
-                        onAdd={(steps) => void addItem(item, steps)}
-                        onEdit={() => setForm({ item, name: '' })}
-                      />
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
+              <ul className="flex flex-col gap-2.5">
+                {items.map((item) => {
+                  const unit = addUnit(visibleCart, item.slug, item.unit);
+                  return (
+                    <Row
+                      key={`${item.slug}:${unit}`}
+                      item={item}
+                      color={category.color}
+                      cart={visibleCart}
+                      onAdd={(steps) => void addItem(item, steps)}
+                      onEdit={() => setForm({ item, name: '' })}
+                    />
+                  );
+                })}
+              </ul>
+            </Section>
           ))}
         </>
       )}
