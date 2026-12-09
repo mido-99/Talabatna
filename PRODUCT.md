@@ -37,6 +37,7 @@ No logo, brand assets, photos or user research exist. Emoji are the only imagery
 2. Readable at arm's length, in sunlight, by an older relative: large type, large targets, strong contrast.
 3. Motion confirms, never decorates: fast, light, and never in the way of the next tap.
 4. The cart is always correct, online or off; notifications are a bonus.
+5. Leaving a screen is a sign, not a word: an X closes, a back arrow goes back. Add a text label only when space allows and the sign alone would confuse.
 
 ## Accessibility & Inclusion
 Older users and young children. Large tap targets and type, contrast that survives outdoor glare, no gesture-only actions (every swipe action has a button in the card detail), reduced-motion respected, native right-to-left layout.

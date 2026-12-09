@@ -8,6 +8,7 @@ import type { CartLine } from '../sort';
 import { formatAddedAt, minuteMs } from '../relativeTime';
 import { submitOp } from '../sync';
 import { trapTab } from './focusTrap';
+import { CloseIcon } from './Icon';
 
 const maxNoteLength = 200;
 
@@ -154,10 +155,11 @@ export function DetailSheet({ line, members, onRemove, onClose }: DetailSheetPro
           <button
             ref={closeRef}
             type="button"
+            aria-label={strings.detailClose}
             onClick={onClose}
-            className="min-h-12 shrink-0 rounded-full bg-white px-4 text-base font-bold dark:bg-[#101733]"
+            className="flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full bg-white dark:bg-[#101733]"
           >
-            {strings.detailClose}
+            <CloseIcon />
           </button>
         </div>
 
