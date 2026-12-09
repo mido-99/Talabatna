@@ -7,6 +7,7 @@ import { errorText } from '../api';
 import type { CatalogOpDraft } from '../sync';
 import { initialSteps, stepQuantity } from '../stepper';
 import { useBackLayer } from '../useBackLayer';
+import { BackIcon } from './Icon';
 
 const defaultEmoji = '🛒';
 const defaultUnit: UnitId = 'count';
@@ -113,10 +114,11 @@ export function ItemForm({
         </h1>
         <button
           type="button"
+          aria-label={strings.close}
           onClick={onClose}
-          className="min-h-12 rounded-full bg-white/10 px-4 text-base font-bold active:bg-white/20"
+          className="flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full bg-white/10 active:bg-white/20"
         >
-          {strings.close}
+          <BackIcon />
         </button>
       </header>
 

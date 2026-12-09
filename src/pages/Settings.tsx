@@ -12,6 +12,7 @@ import {
 import { diamondBandClass } from '../band';
 import { buildCatalogView } from '../catalogView';
 import { trapTab } from '../components/focusTrap';
+import { BackIcon } from '../components/Icon';
 import {
   db,
   getSetting,
@@ -448,10 +449,11 @@ export function SettingsPage({
           <button
             ref={closeRef}
             type="button"
+            aria-label={strings.close}
             onClick={onClose}
-            className="min-h-12 rounded-full bg-white/10 px-4 text-base font-bold active:bg-white/20"
+            className="flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full bg-white/10 active:bg-white/20"
           >
-            {strings.close}
+            <BackIcon />
           </button>
         </div>
         <div aria-hidden="true" className={`mt-3 h-2 rounded-full ${diamondBandClass}`} />
