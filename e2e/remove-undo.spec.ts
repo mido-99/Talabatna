@@ -178,3 +178,31 @@ test('finish trip flushes a pending remove', async ({ browser, phones, request }
     .poll(() => serverQuantity(request, credentials.token, onion.slug), { timeout: syncTimeout })
     .toBeNull();
 });
+
+test('adding an item again during the undo window keeps it when its Unit was changed', async ({
+  browser,
+  phones,
+  request,
+}) => {
+  const tomato = seedItem('tomato');
+  const { page } = await phones.open(browser);
+  const { credentials } = await createFamily(page, ownerName);
+  await addFromAddPage(page, tomato);
+  await openTab(page, 'cart');
+
+  const dialog = await openDetail(page, tomato);
+  await dialog.getByRole('button', { name: strings.unitBox, exact: true }).click();
+  await dialog.getByRole('button', { name: strings.detailDelete, exact: true }).click();
+  const toast = page.getByText(removeMessage(tomato.name));
+  await expect(toast).toBeVisible();
+
+  await addFromAddPage(page, tomato);
+  await openTab(page, 'cart');
+  await expect(cartCard(page, tomato.slug)).toBeVisible();
+
+  await page.waitForTimeout(3_500);
+  await expect(cartCard(page, tomato.slug)).toBeVisible();
+  await expect
+    .poll(() => serverQuantity(request, credentials.token, tomato.slug), { timeout: syncTimeout })
+    .not.toBeNull();
+});

@@ -91,7 +91,9 @@ export function AddPage({ onShowCart }: AddPageProps) {
 
   const addItem = useCallback(
     async (item: CatalogItem, steps: number): Promise<void> => {
-      const unit = addUnit(visibleCart, item.slug, item.unit);
+      // The real Cart, not the one hiding a pending remove: submitOp reduces
+      // against the real entry, and a Unit that differs from it drops the add.
+      const unit = addUnit(cart, item.slug, item.unit);
       setError(null);
       try {
         await withTimeout(
@@ -105,7 +107,7 @@ export function AddPage({ onShowCart }: AddPageProps) {
         setError(`${strings.errorStorage} (${failureName(caught)})`);
       }
     },
-    [visibleCart],
+    [cart],
   );
 
   function colorFor(item: CatalogItem): string {
