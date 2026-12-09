@@ -5,7 +5,7 @@
  */
 
 import seed from '../../data/catalog.seed.json' with { type: 'json' };
-import type { CatalogItem, CatalogSeed } from '../../shared/catalog';
+import type { CatalogCategory, CatalogItem, CatalogSeed } from '../../shared/catalog';
 
 const catalogSeed = seed as CatalogSeed;
 
@@ -15,4 +15,16 @@ export function seedItem(slug: string): CatalogItem {
     throw new Error(`the Catalog seed has no item "${slug}"`);
   }
   return item;
+}
+
+export function seedCategory(slug: string): CatalogCategory {
+  const category = catalogSeed.categories.find((candidate) => candidate.slug === slug);
+  if (category === undefined) {
+    throw new Error(`the Catalog seed has no Category "${slug}"`);
+  }
+  return category;
+}
+
+export function seedCategoryItems(slug: string): readonly CatalogItem[] {
+  return catalogSeed.items.filter((item) => item.category === slug);
 }

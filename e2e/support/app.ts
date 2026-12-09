@@ -18,7 +18,7 @@ import { strings } from '../../shared/strings';
 import { quantityLabel } from '../../src/quantity';
 import { appUrl, resetPath, setupKey } from './config';
 
-export { seedItem } from './catalog';
+export { seedCategory, seedCategoryItems, seedItem } from './catalog';
 
 export interface Phone {
   readonly context: BrowserContext;
@@ -192,9 +192,12 @@ export async function expectPressed(
   );
 }
 
-/** Opens the collapsed Later section; the card only mounts once expanded. */
+/**
+ * Taps the Later header; its accessible name starts with the Later title,
+ * followed by the count that stays visible while folded.
+ */
 export async function expandLater(page: Page): Promise<void> {
-  await page.getByRole('button', { name: new RegExp(`^${strings.cartLaterShow}`) }).click();
+  await page.getByRole('button', { name: new RegExp(`^${strings.cartLater}`) }).click();
 }
 
 function settingsDialog(page: Page): Locator {

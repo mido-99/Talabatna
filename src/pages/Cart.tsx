@@ -72,6 +72,9 @@ export function CartPage({ onGoToAdd }: CartPageProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [laterOpen, setLaterOpen] = useState(false);
+  const [collapsedCategories, setCollapsedCategories] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const [error, setError] = useState<string | null>(null);
   useBackLayer(selected !== null, () => setSelected(null));
   useBackLayer(confirming, () => setConfirming(false));
@@ -124,6 +127,18 @@ export function CartPage({ onGoToAdd }: CartPageProps) {
 
   function changeSort(sort: CartSort): void {
     void writeSetting('cartSort', sort).catch(() => setError(strings.errorGeneric));
+  }
+
+  function toggleCategory(key: string): void {
+    setCollapsedCategories((current) => {
+      const next = new Set(current);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
   }
 
   function swipeLine(line: CartLine, state: CartLine['entry']['state']): void {
@@ -186,6 +201,8 @@ export function CartPage({ onGoToAdd }: CartPageProps) {
                     title={group.title}
                     color={group.color}
                     meta={arabicCount(group.lines.length)}
+                    collapsed={collapsedCategories.has(group.key)}
+                    onToggle={() => toggleCategory(group.key)}
                   >
                     {group.lines.map(renderLine)}
                   </Section>
@@ -198,12 +215,8 @@ export function CartPage({ onGoToAdd }: CartPageProps) {
                 <Section
                   title={strings.cartLater}
                   color="#1c2a5e"
+                  meta={arabicCount(arrangement.later.length)}
                   collapsed={!laterOpen}
-                  toggleLabel={
-                    laterOpen
-                      ? strings.cartLaterHide
-                      : `${strings.cartLaterShow} (${arabicCount(arrangement.later.length)})`
-                  }
                   onToggle={() => setLaterOpen((open) => !open)}
                 >
                   {arrangement.later.map(renderLine)}

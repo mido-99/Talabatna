@@ -74,8 +74,6 @@ export const strings = {
   cartLater: 'مش دلوقتي',
   cartAddedBy: 'ضافها',
   cartNamesSeparator: '، ',
-  cartLaterShow: 'اعرض',
-  cartLaterHide: 'اقفل',
   sortLabel: 'ترتيب',
   sortCategory: 'التصنيف',
   sortLastAdded: 'الأحدث',
